@@ -1,0 +1,1774 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>インフラ／DB／ソースコード管理／BI のOSS・フリーソフトウェア調査報告書</title>
+<style>
+:root{
+  --bg:#f6f7f9; --card:#fff; --ink:#1b2430; --sub:#5b6673; --line:#dfe4ea;
+  --accent:#1f5f8b; --accent2:#0f766e; --warn:#b45309; --danger:#b91c1c; --ok:#15803d;
+  --infra:#1f5f8b; --db:#7c3aed; --scm:#0f766e; --bi:#b45309;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Segoe UI","Yu Gothic UI","Hiragino Kaku Gothic ProN",Meiryo,sans-serif;
+  line-height:1.8;font-size:15px;}
+a{color:var(--accent);text-underline-offset:2px}
+header.top{background:linear-gradient(135deg,#16324a,#1f5f8b);color:#fff;padding:36px 24px 30px}
+header.top .wrap{max-width:1180px;margin:0 auto}
+header.top h1{margin:0 0 8px;font-size:26px;letter-spacing:.02em;line-height:1.5}
+header.top p{margin:4px 0;color:#d7e6f2;font-size:14px}
+.layout{max-width:1180px;margin:0 auto;padding:0 20px 80px;display:grid;grid-template-columns:250px 1fr;gap:28px}
+@media(max-width:980px){.layout{grid-template-columns:1fr}nav.toc{position:static!important;max-height:none!important}}
+nav.toc{position:sticky;top:12px;align-self:start;max-height:calc(100vh - 24px);overflow:auto;
+  background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 12px;margin-top:22px;font-size:13px}
+nav.toc h2{font-size:12px;color:var(--sub);margin:0 0 8px;letter-spacing:.08em;border:0;padding:0}
+nav.toc a{display:block;padding:4px 6px;border-radius:6px;text-decoration:none;color:var(--ink)}
+nav.toc a:hover{background:#eef4f9}
+nav.toc a.lv2{padding-left:16px;color:var(--sub);font-size:12.5px}
+main{min-width:0;margin-top:22px}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px 24px;margin:0 0 22px}
+h2{font-size:21px;margin:0 0 6px;padding-bottom:10px;border-bottom:3px solid var(--accent)}
+h3{font-size:17px;margin:26px 0 10px;padding-left:10px;border-left:5px solid var(--accent2)}
+h4{font-size:15px;margin:18px 0 6px}
+p{margin:8px 0}
+small,.note{color:var(--sub);font-size:13px}
+code{background:#eef1f5;border:1px solid #e2e6ec;border-radius:4px;padding:1px 5px;font-size:12.5px;
+  font-family:Consolas,"Courier New",monospace;word-break:break-all}
+pre{background:#11202e;color:#e8f0f7;border-radius:8px;padding:12px 14px;overflow:auto;font-size:12.5px;
+  font-family:Consolas,"Courier New",monospace;line-height:1.6}
+pre code{background:none;border:0;color:inherit;padding:0}
+table{width:100%;border-collapse:collapse;margin:12px 0;font-size:13px}
+th,td{border:1px solid var(--line);padding:7px 9px;vertical-align:top;text-align:left}
+th{background:#eef2f6;font-weight:600}
+tbody tr:nth-child(even){background:#fafbfc}
+.badge{display:inline-block;font-size:11px;line-height:1.5;padding:1px 7px;border-radius:999px;
+  border:1px solid currentColor;margin-left:6px;white-space:nowrap;vertical-align:middle}
+.b-lic{color:#475569}.b-ok{color:var(--ok)}.b-warn{color:var(--warn)}.b-danger{color:var(--danger)}
+.tool{border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:9px;padding:14px 16px;margin:14px 0;background:#fcfdfe}
+.tool.cat-db{border-left-color:var(--db)}.tool.cat-scm{border-left-color:var(--scm)}.tool.cat-bi{border-left-color:var(--bi)}
+.tool h4{margin:0 0 8px;font-size:15.5px}
+.tool dl{margin:0;display:grid;grid-template-columns:100px 1fr;gap:5px 12px}
+@media(max-width:600px){.tool dl{grid-template-columns:1fr}}
+.tool dt{font-weight:600;color:var(--sub);font-size:12.5px;padding-top:2px}
+.tool dd{margin:0;font-size:13.5px}
+.tool dd ul{margin:2px 0;padding-left:18px}
+.tool dd li{margin:2px 0}
+.callout{border-radius:8px;padding:12px 14px;margin:14px 0;font-size:13.5px;border:1px solid}
+.c-warn{background:#fffbeb;border-color:#fcd34d}
+.c-danger{background:#fef2f2;border-color:#fca5a5}
+.c-info{background:#eff6ff;border-color:#bfdbfe}
+.c-ok{background:#f0fdf4;border-color:#bbf7d0}
+.kv{display:grid;grid-template-columns:150px 1fr;gap:4px 14px;font-size:13.5px;margin:10px 0}
+@media(max-width:600px){.kv{grid-template-columns:1fr}}
+.kv dt{font-weight:600;color:var(--sub)}
+.kv dd{margin:0}
+.filterbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:10px 0 14px}
+.filterbar input,.filterbar select{padding:7px 10px;border:1px solid var(--line);border-radius:7px;font-size:13px;font-family:inherit}
+.filterbar input{flex:1;min-width:220px}
+.hit{color:var(--sub);font-size:12.5px}
+footer{max-width:1180px;margin:0 auto;padding:0 20px 60px;color:var(--sub);font-size:12.5px}
+.srclist{font-size:12.5px;line-height:1.7;padding-left:22px}
+.srclist li{margin-bottom:5px;word-break:break-all}
+.grade{font-weight:700}
+.g-a{color:var(--ok)}.g-b{color:var(--accent)}.g-c{color:var(--warn)}.g-d{color:var(--danger)}
+@media print{nav.toc{display:none}.layout{grid-template-columns:1fr}section{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <h1>インフラ管理／DB管理／ソースコード管理／BI<br>OSS・フリーソフトウェア 調査報告書</h1>
+    <p>対象：企業システムで一定の信頼度・採用実績があるOSS／無償ソフトウェア 約130製品（横断一覧表127行）</p>
+    <p>構成：製品ごとに「ダウンロード先」「使い方」「評価」の3点で記載／作成日 2026-09-19</p>
+  </div>
+</header>
+
+<div class="layout">
+<nav class="toc">
+  <h2>目次</h2>
+  <a href="#howto">0. この文書の読み方</a>
+  <a href="#topics">0-2. 2024〜2026年の重要トピック</a>
+  <a href="#p1">第1部 インフラ管理</a>
+  <a class="lv2" href="#p1-1">1-1 IaC・構成管理</a>
+  <a class="lv2" href="#p1-2">1-2 仮想化・コンテナ基盤</a>
+  <a class="lv2" href="#p1-3">1-3 監視・可観測性</a>
+  <a class="lv2" href="#p1-4">1-4 ログ・SIEM</a>
+  <a class="lv2" href="#p1-5">1-5 ネットワーク・セキュリティ</a>
+  <a class="lv2" href="#p1-6">1-6 認証・ディレクトリ</a>
+  <a class="lv2" href="#p1-7">1-7 バックアップ</a>
+  <a class="lv2" href="#p1-8">1-8 IT資産・サービス管理</a>
+  <a href="#p2">第2部 DB管理</a>
+  <a class="lv2" href="#p2-1">2-1 RDBMS本体</a>
+  <a class="lv2" href="#p2-2">2-2 NoSQL・分析DB</a>
+  <a class="lv2" href="#p2-3">2-3 管理GUI・クライアント</a>
+  <a class="lv2" href="#p2-4">2-4 DB運用ツール</a>
+  <a href="#p3">第3部 ソースコード管理</a>
+  <a class="lv2" href="#p3-1">3-1 バージョン管理システム</a>
+  <a class="lv2" href="#p3-2">3-2 リポジトリホスティング</a>
+  <a class="lv2" href="#p3-3">3-3 CI/CD・GitOps</a>
+  <a class="lv2" href="#p3-4">3-4 コード品質・セキュリティ</a>
+  <a class="lv2" href="#p3-5">3-5 成果物リポジトリ</a>
+  <a href="#p4">第4部 BI・データ活用</a>
+  <a class="lv2" href="#p4-1">4-1 BI・ダッシュボード</a>
+  <a class="lv2" href="#p4-2">4-2 帳票・レポーティング</a>
+  <a class="lv2" href="#p4-3">4-3 ETL・ワークフロー</a>
+  <a class="lv2" href="#p4-4">4-4 分析基盤・データカタログ</a>
+  <a href="#p5">第5部 横断一覧表（検索可）</a>
+  <a href="#p6">第6部 選定の考え方</a>
+  <a href="#p7">第7部 出典一覧</a>
+  <a href="#p8">第8部 未確認事項</a>
+</nav>
+<main>
+
+<section id="howto">
+<h2>0. この文書の読み方</h2>
+<p>本書は「インフラ管理」「DB管理」「ソースコード管理」「BI」の4領域について、企業システムで一定の採用実績があるOSS・無償ソフトウェアを広く洗い出し、製品ごとに<strong>ダウンロード先・使い方・評価</strong>の3点で整理したものです。</p>
+
+<h3>0-1 記載ルール</h3>
+<dl class="kv">
+  <dt>ダウンロード先</dt><dd>原則として提供元の公式配布ページ。2026-09-19にHTTP疎通確認を実施（143URL中129URLが200応答。残りはbot遮断による403、または正規URLへ差し替え済み。第7部に記載）。</dd>
+  <dt>使い方</dt><dd>導入方式の選択肢と最短の立ち上げ手順、運用上の要点。コマンドは代表例であり、バージョンにより変わります。</dd>
+  <dt>評価</dt><dd>成熟度・採用実績・保守体制・日本語情報量・商用サポートの有無・ライセンス上の制約を踏まえた所見と、踏みやすい落とし穴。</dd>
+  <dt>評価記号</dt><dd>
+    <span class="grade g-a">◎</span> 事実上の業界標準。情報・人材・商用サポートが揃い社内標準にしやすい／
+    <span class="grade g-b">○</span> 実績十分。用途が合えば安心して採用できる／
+    <span class="grade g-c">△</span> 条件付き。用途・規模・運用体制を選ぶ／
+    <span class="grade g-d">▲</span> 注意。ライセンス変更・開発停滞・機能削除などにより採用前の判断が必要
+  </dd>
+  <dt>確度</dt><dd>本文の事実は原則として公式サイト・公式ブログ由来です。二次情報のみで裏取りした事項は本文中に「（二次情報）」と明示し、確認できなかった事項は第8部にまとめています。</dd>
+</dl>
+
+<div class="callout c-info">
+<strong>「OSS」と「無償」は別物です。</strong>本書では (a) OSI承認ライセンスの本来のOSS、(b) ソース公開だがOSI非承認（BUSL・SSPL・ELv2など＝ソースアベイラブル）、(c) バイナリ無償だがプロプライエタリ、を区別して記載しています。近年のトラブルの多くは (b)(c) を (a) と誤認したまま社内標準に据えたことが原因です。
+</div>
+
+<h3>0-2 ライセンスの実務上の見分け方</h3>
+<table>
+<thead><tr><th>分類</th><th>代表ライセンス</th><th>企業内利用</th><th>実務上の注意</th></tr></thead>
+<tbody>
+<tr><td>寛容型OSS</td><td>Apache-2.0 / MIT / BSD / MPL-2.0</td><td>制限なし</td><td>最も安全。再配布・改変・SaaS提供いずれも可。迷ったらここから選ぶ。</td></tr>
+<tr><td>コピーレフト</td><td>GPLv2 / GPLv3 / LGPL</td><td>社内利用は制限なし</td><td>自社製品に組み込んで<strong>外部配布</strong>する場合にソース開示義務。社内サーバで動かすだけなら通常問題にならない。</td></tr>
+<tr><td>ネットワークコピーレフト</td><td>AGPLv3</td><td>社内利用は原則可</td><td>改変版をネットワーク越しに外部提供すると改変ソースの開示義務。無改変の自社内利用は通常問題ないが、社内規程でAGPLを一律禁止している企業があるため事前確認が必須。Grafana・Zabbix・Metabase・Loki等が該当。</td></tr>
+<tr><td>ソースアベイラブル</td><td>BUSL-1.1 / SSPL / ELv2 / RSALv2</td><td>用途により制限</td><td>OSSではない。「競合サービスとして提供しない」等の条件付き。自社内利用のみなら許容されることが多いが、調達規程の「OSS」定義に合致せず稟議で差し戻されやすい。</td></tr>
+<tr><td>無償プロプライエタリ</td><td>各社EULA</td><td>条件により有償化</td><td>Docker Desktopのように<strong>企業規模で有償化</strong>するものがある。従業員数・売上要件を必ず確認。</td></tr>
+</tbody>
+</table>
+</section>
+
+<section id="topics">
+<h2>0-2. 2024〜2026年に押さえるべき重要トピック</h2>
+<p>OSS選定で最も事故になりやすいのは「数年前の常識のまま採用する」ことです。この数年で前提が変わった代表例を先に示します。</p>
+
+<table>
+<thead><tr><th>時期</th><th>出来事</th><th>実務への影響</th></tr></thead>
+<tbody>
+<tr><td>2023-08</td><td>HashiCorpが Terraform / Vault / Consul / Nomad / Packer / Vagrant を BUSL-1.1 へ変更</td><td>OSSではなくなった。以後のバージョンは調達規程上「OSS」として扱えない場合がある。フォークの <strong>OpenTofu</strong>（MPL-2.0 / Linux Foundation）が受け皿。</td></tr>
+<tr><td>2024-01</td><td>Talend Open Studio 提供終了</td><td>GUI型ETLのOSS定番が消滅。Apache Hop / Airflow / Embulk / Airbyte 等へ移行が必要。</td></tr>
+<tr><td>2024-03</td><td>Redisが BSD → RSALv2 / SSPLv1 へ変更</td><td>直後にLinux Foundation主導で <strong>Valkey</strong>（BSD）がフォーク。AWS・Google・Oracle・Ericsson・Snapが支援。</td></tr>
+<tr><td>2024-07</td><td>AWX（Ansibleの管理UI）が 24.6.1 を最後にリリース停止。アーキテクチャ再設計のため開発一時停止（二次情報）</td><td>「Ansible＋AWXで管理UIを無償で賄う」前提の設計は危険。Red Hat AAP（有償）や Semaphore UI 等の代替検討が必要。</td></tr>
+<tr><td>2024-08〜09</td><td>Elasticが Elasticsearch / Kibana に AGPLv3 を追加（AGPL・SSPL・ELv2の三重ライセンス）</td><td>OSIライセンスに復帰。ただし OpenSearch（Apache-2.0、Linux Foundationへ移管）も並存し、事実上2系統に分裂したまま。</td></tr>
+<tr><td>2024-10</td><td>Forgejo が v9.0 で MIT → GPLv3-or-later へ変更（Gitea との分岐が確定）</td><td>Gitea（MIT＋商用版）と Forgejo（GPLv3・コミュニティ所有）は相互に載せ替え可能な関係ではなくなった。</td></tr>
+<tr><td>2024-12〜2025-01</td><td>Puppetの新規バイナリがPerforce管理の非公開リポジトリへ移行（EULA、25ノード超は商用ライセンス要）</td><td>コミュニティが <strong>OpenVox</strong>（Apache-2.0 / Vox Pupuli）をフォーク。2025-01-21に初回リリース。</td></tr>
+<tr><td>2024-12</td><td>Semgrep が OSS版を Community Edition へ改称し、同社メンテのルールを独自ライセンス化（2025-01-31まで猶予）</td><td>Endor Labs他10社超の支援で <strong>Opengrep</strong> がフォーク。ルールの利用条件を要確認。</td></tr>
+<tr><td>2025-02</td><td>IBMによるHashiCorp買収完了（約64億ドル）。2026-03にBUSLのライセンサ表記がIBMへ変更</td><td>Terraform Enterprise系の価格・契約体系は今後も変動しうる。OpenTofuへの移行可否を先に確認しておくのが安全。</td></tr>
+<tr><td>2025-02</td><td>Sonatype Nexus Repository OSS → <strong>Nexus Repository Community Edition</strong>（3.77.0〜）</td><td>無償枠の位置づけが「OSS」から「無償の製品エディション」へ。利用量上限・登録要件を確認のうえアップグレードすること。</td></tr>
+<tr><td>2025-05</td><td>Redis 8 で AGPLv3 を追加（RSALv2・SSPLv1・AGPLv3の三択）</td><td>OSIライセンスに復帰。ただし多くのLinuxディストリビューションは既にValkeyへ切替済みで、パッケージ名が変わっている点に注意。</td></tr>
+<tr><td>2025-05〜2026初</td><td>MinIO がコミュニティ版から管理コンソールを削除 → 2025-12に保守モード宣言 → 2026年初にリポジトリをread-only化（二次情報）</td><td>オブジェクトストレージOSSの代表格が実質退場。新規採用は Ceph RGW / SeaweedFS / Garage / Apache Ozone を検討。</td></tr>
+<tr><td>2025-08</td><td>Proxmox VE 9.0 リリース（Debian 13ベース）。2026-05に 9.2</td><td>VMware代替の本命として国内でも採用が加速。有償サブスクリプションなしでも利用可（リポジトリの切替設定が必要）。</td></tr>
+<tr><td>2026-02-28</td><td>Azure Data Studio 提供終了</td><td>DB管理GUIの無償定番が1つ消滅。DBeaver CE / pgAdmin / VS Code拡張（mssql）へ移行。</td></tr>
+<tr><td>2026-06</td><td>dbt Labs が Fusion エンジンを dbt Core リポジトリへ統合し Apache-2.0 で公開（dbt Core v2.0）</td><td>ELv2だった部分がApache-2.0へ。データ変換層のOSS採用障壁が下がった。</td></tr>
+<tr><td>2026-07</td><td>MySQLがカレンダーバージョニングへ移行（MySQL 26.7 = 2026年7月のInnovation版）</td><td>「9の次は10」ではない。LTSは 8.4系 と 9.7系。バージョン表記の読み替えが必要。</td></tr>
+<tr><td>2026-Q2予定</td><td>Zabbix 8.0 LTS（2026-07時点でベータ段階、OpenTelemetry統合が目玉）</td><td>新規構築は 7.0 LTS で始め、8.0 LTS が正式リリース・安定後に移行するのが無難。</td></tr>
+</tbody>
+</table>
+
+<div class="callout c-warn">
+<strong>示唆：</strong>ここ数年のライセンス変更・機能削減はいずれも「単一ベンダー主導のOSS」で起きています。長期の社内標準にするなら、<strong>財団管理（Apache Software Foundation / Linux Foundation / CNCF / PostgreSQL Global Development Group）かつ寛容型ライセンス</strong>の製品を優先するのが最も事故が少ない選び方です（例：PostgreSQL、Kubernetes、Airflow、Superset、OpenTofu、Valkey、OpenSearch、Harbor）。
+</div>
+</section>
+
+
+<section id="p1">
+<h2>第1部 インフラ管理</h2>
+<p>サーバ・ネットワーク・クラウドを「構築する」「動かし続ける」「守る」「記録する」の4系統に分けて整理します。この領域はOSSの層が最も厚く、商用製品を買わずに一通り組める一方、<strong>運用要員の技量がそのまま可用性に直結</strong>します。</p>
+
+<h3 id="p1-1">1-1 IaC・構成管理（インフラをコードで作る）</h3>
+
+<div class="tool">
+<h4>OpenTofu <span class="badge b-lic">MPL-2.0</span><span class="badge b-ok">Linux Foundation</span> <span class="grade g-a">◎</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://opentofu.org/docs/intro/install/" target="_blank" rel="noopener">https://opentofu.org/docs/intro/install/</a></dd>
+<dt>使い方</dt><dd>Terraformのフォークで、HCLの文法・プロバイダ・stateファイル形式に互換性があります。Windowsなら<code>winget install --id=OpenTofu.Tofu</code>、Linuxは公式インストーラスクリプトかパッケージリポジトリ。<code>tofu init</code> → <code>tofu plan</code> → <code>tofu apply</code> の3コマンドが基本で、Terraform利用中なら実行バイナリを<code>terraform</code>から<code>tofu</code>に差し替えるだけで動くケースが大半です。stateはS3互換ストレージやPostgreSQLに置き、排他ロックを必ず有効化します。</dd>
+<dt>評価</dt><dd>TerraformのBUSL移行を受けてLinux Foundation傘下で開発されており、<strong>「OSSであること」を調達要件に入れる企業にとっての事実上の唯一解</strong>です。state暗号化などTerraform本体にない機能も実装されています。プロバイダはOpenTofu Registry経由で入手しますが、一部ベンダー提供プロバイダの配布条件がTerraform Registry前提のことがあるため、業務で使うプロバイダを事前に棚卸ししておくこと。移行は「新規プロジェクトから」が安全です。</dd>
+</dl>
+</div>
+
+<div class="tool">
+<h4>Terraform <span class="badge b-danger">BUSL-1.1（OSSではない）</span> <span class="grade g-c">△</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://www.terraform.io/downloads" target="_blank" rel="noopener">https://www.terraform.io/downloads</a></dd>
+<dt>使い方</dt><dd>OpenTofuと同一。各クラウドの公式ドキュメント・サンプルは今もTerraform表記が主流のため、学習素材の入手しやすさでは優位です。</dd>
+<dt>評価</dt><dd>採用実績・エコシステムは依然として最大級ですが、1.6以降はBUSL-1.1で<strong>OSSではありません</strong>（2026-03にライセンサ表記がIBMへ変更）。BUSLは「Terraformと競合する製品・サービスを提供しない限り利用可」という趣旨のため、自社インフラ管理のための利用は通常問題になりません。ただし「OSSのみ採用可」という社内規程がある場合は形式上アウトになります。IBM傘下となったことで有償版の価格・契約体系の変動リスクがあり、新規採用ならOpenTofuを第一候補にするのが無難です。</dd>
+</dl>
+</div>
+
+<div class="tool">
+<h4>Ansible（ansible-core） <span class="badge b-lic">GPLv3</span> <span class="grade g-a">◎</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://docs.ansible.com/ansible/latest/installation_guide/intro_installation.html" target="_blank" rel="noopener">https://docs.ansible.com/ansible/latest/installation_guide/intro_installation.html</a></dd>
+<dt>使い方</dt><dd>エージェントレスで、管理対象にはSSH（Windowsは WinRM / PSRP）だけあれば動きます。<code>pip install ansible</code> または <code>dnf install ansible-core</code> で導入し、<code>inventory.ini</code>に対象ホストを、YAMLのPlaybookに手順を書いて <code>ansible-playbook -i inventory.ini site.yml</code>。モジュール群は「コレクション」として分離されており <code>ansible-galaxy collection install community.general</code> のように追加します。冪等性（何度実行しても同じ状態に収束する）を意識してタスクを書くのが肝です。</dd>
+<dt>評価</dt><dd>サーバ構成管理・定型作業自動化の<strong>事実上の標準</strong>。日本語書籍・記事が豊富で、学習コストが構成管理ツールの中で最も低い部類です。落とし穴は2点。(1) 大規模並列実行では実行速度が問題になりやすく、<code>forks</code>やパイプライン設定のチューニングが要る。(2) <strong>管理UIのAWXが2024-07以降リリース停止</strong>（二次情報）のため、「Webから実行・権限分離・実行履歴」を無償で賄う前提は崩れています。UIが必要なら Semaphore UI か Red Hat Ansible Automation Platform（有償）を検討してください。</dd>
+</dl>
+</div>
+
+<div class="tool">
+<h4>AWX <span class="badge b-lic">Apache-2.0</span><span class="badge b-warn">開発一時停止</span> <span class="grade g-d">▲</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://github.com/ansible/awx/releases" target="_blank" rel="noopener">https://github.com/ansible/awx/releases</a></dd>
+<dt>使い方</dt><dd>Kubernetes上にAWX Operatorで導入するのが公式の方式。ジョブテンプレート、スケジュール実行、RBAC、実行ログ、認証情報の集中管理（Vault的な用途）を提供します。</dd>
+<dt>評価</dt><dd>Ansible Automation Platform の上流にあたる無償UI。<strong>24.6.1（2024-07）を最後に新規リリースが止まっており</strong>、アーキテクチャ再設計のため開発が一時停止していると説明されています（二次情報）。「停止＝終了」ではありませんが、新規に本番基盤として選定するのは推奨しづらい状況です。既存利用中なら当面は動作しますが、セキュリティ更新の提供状況を定期確認してください。</dd>
+</dl>
+</div>
+
+<div class="tool">
+<h4>Semaphore UI <span class="badge b-lic">MIT</span> <span class="grade g-b">○</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://semaphoreui.com/install" target="_blank" rel="noopener">https://semaphoreui.com/install</a></dd>
+<dt>使い方</dt><dd>Go製の単一バイナリ／Dockerイメージで、バックエンドDBにBoltDB・MySQL・PostgreSQLを選択。AnsibleのほかTerraform/OpenTofu、Bashスクリプトの実行にも対応します。GitリポジトリのPlaybookを登録し、テンプレート化してWebから実行・スケジュール。</dd>
+<dt>評価</dt><dd>AWXが重くKubernetes前提なのに対し、こちらは<strong>小〜中規模で現実的に運用できる軽量な代替</strong>。AWX停滞を受けて採用が伸びています。ただし開発主体が小さく、AWXほどのRBAC粒度・監査機能はないため、内部統制上の要求が厳しい環境では機能差の確認が必要です。</dd>
+</dl>
+</div>
+
+<div class="tool">
+<h4>OpenVox（Puppetのコミュニティフォーク） <span class="badge b-lic">Apache-2.0</span> <span class="grade g-c">△</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://voxpupuli.org/openvox/" target="_blank" rel="noopener">https://voxpupuli.org/openvox/</a></dd>
+<dt>使い方</dt><dd>エージェント常駐型のプル方式。マニフェスト（Puppet DSL）で「あるべき状態」を宣言し、各ノードのエージェントが定期的にサーバへ取りに来て収束させます。既存Puppet資産はそのまま流用できる設計です。</dd>
+<dt>評価</dt><dd>2025年にPuppet本体がPerforce管理の非公開配布＋EULA（25ノード超は商用ライセンス）へ移行したことを受けたフォーク。<strong>Puppetを使い続けるなら実質こちらが受け皿</strong>です。ただしフォーク直後の体制であり、エコシステム全体の移行は途上。新規に構成管理を始めるなら、日本語情報・人材の厚みでAnsibleを選ぶのが現実的です。既存Puppetユーザーの移行先として評価してください。</dd>
+</dl>
+</div>
+
+<div class="tool">
+<h4>Cinc（Chefのディストリビューション） <span class="badge b-lic">Apache-2.0</span> <span class="grade g-c">△</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://cinc.sh/download/" target="_blank" rel="noopener">https://cinc.sh/download/</a></dd>
+<dt>使い方</dt><dd>Chef Infra のソースから商標部分を除いてビルドした「ディストリビューション」。<code>cinc-client</code>／<code>cinc-server</code>として動作し、Chefのクックブック資産がそのまま使えます。</dd>
+<dt>評価</dt><dd>Progress Chefが公式バイナリの利用条件を有償EULA寄りに変更したことへの受け皿。既存Chef資産があるなら有効ですが、新規採用の理由は乏しく、国内の情報量も限られます。<strong>既存環境の延命策</strong>という位置づけです。</dd>
+</dl>
+</div>
+
+<div class="tool">
+<h4>Pulumi <span class="badge b-lic">Apache-2.0（CLI/SDK）</span> <span class="grade g-b">○</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://www.pulumi.com/docs/install/" target="_blank" rel="noopener">https://www.pulumi.com/docs/install/</a></dd>
+<dt>使い方</dt><dd>TypeScript / Python / Go / C# など<strong>汎用プログラミング言語でインフラを記述</strong>します。<code>pulumi new azure-typescript</code> でひな型生成、<code>pulumi up</code> で適用。stateはPulumi Cloud（無償枠あり）のほか、S3互換ストレージやローカルファイルをバックエンドにできます（<code>pulumi login s3://...</code>）。</dd>
+<dt>評価</dt><dd>条件分岐・ループ・単体テストを普通の言語機能で書けるため、<strong>開発者が主体のチームでは生産性が高い</strong>。一方、インフラ担当者中心の組織ではHCL（宣言的）の方が読み書きしやすく、レビューもしやすい傾向があります。CLI/SDKはApache-2.0ですが、既定のstate管理はSaaS前提のため、完全自己完結にするならバックエンド設定を明示的に変更すること。</dd>
+</dl>
+</div>
+
+<h3 id="p1-2">1-2 仮想化・コンテナ基盤</h3>
+
+<div class="tool">
+<h4>Proxmox VE <span class="badge b-lic">AGPLv3</span> <span class="grade g-a">◎</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://www.proxmox.com/en/downloads" target="_blank" rel="noopener">https://www.proxmox.com/en/downloads</a></dd>
+<dt>使い方</dt><dd>ISOをベアメタルにインストールするだけでKVM（仮想マシン）＋LXC（コンテナ）＋ZFS／Ceph＋クラスタ＋Web管理UIが一式揃います。3ノード以上でクラスタを組めばHA・ライブマイグレーションが使え、共有ストレージがなくてもZFSレプリケーションで準HA構成が可能。バックアップは後述のProxmox Backup Serverと組み合わせるのが定石です。</dd>
+<dt>評価</dt><dd>Broadcomによる買収後のVMware価格改定を受けて、<strong>国内でもVMware代替の最有力候補</strong>として採用が進んでいます。9.0（2025-08、Debian 13ベース）、9.2（2026-05、Linux kernel 7.0）と開発は活発。落とし穴は、購読契約なしだと既定で「enterprise」リポジトリを見に行って更新に失敗するため、<strong>no-subscriptionリポジトリへの切替設定が必要</strong>な点と、ログイン時の購読案内ダイアログが出る点。本番利用では購読（ノード単位の年額）を購入するのが、更新品質とサポートの両面で妥当です。</dd>
+</dl>
+</div>
+
+<div class="tool">
+<h4>XCP-ng <span class="badge b-lic">GPLv2ほか</span> <span class="grade g-b">○</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://xcp-ng.org/#easy-to-install" target="_blank" rel="noopener">https://xcp-ng.org/</a></dd>
+<dt>使い方</dt><dd>Citrix Hypervisor（XenServer）から派生したハイパーバイザ。ISOでインストールし、管理は Xen Orchestra（Web UI。ソースからビルドすれば無償、ビルド済み版は有償）またはXCP-ng Center（Windows）から行います。</dd>
+<dt>評価</dt><dd>Xen系の堅牢さを持ち、VMware代替の選択肢の1つ。ただし管理UIの快適な利用には実質的に有償プランが前提になりやすく、国内情報量はProxmox VEに劣ります。<strong>Xen資産がある／準仮想化要件がある場合の選択肢</strong>と位置づけるのが妥当です。</dd>
+</dl>
+</div>
+
+<div class="tool">
+<h4>KVM + libvirt + Cockpit <span class="badge b-lic">GPL系</span> <span class="grade g-b">○</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://cockpit-project.org/running.html" target="_blank" rel="noopener">https://cockpit-project.org/running.html</a></dd>
+<dt>使い方</dt><dd>RHEL系／Ubuntuに <code>qemu-kvm libvirt-daemon-system</code> を入れ、<code>virt-install</code>／<code>virsh</code>でVMを管理。Cockpit（<code>dnf install cockpit cockpit-machines</code>、9090番ポート）を入れるとブラウザからVM作成・コンソール接続・ストレージ管理ができます。</dd>
+<dt>評価</dt><dd>Linuxディストリビューション標準の仮想化基盤で、<strong>OSのサポート期間＝仮想化基盤のサポート期間</strong>になるのが最大の利点。RHELサブスクリプションがあればそのまま商用サポート対象です。クラスタHAやバックアップは自前で組む必要があるため、統合管理が必要ならProxmox VEやoVirt後継（OpenShift Virtualization等）を検討します。</dd>
+</dl>
+</div>
+
+<div class="tool">
+<h4>Docker Engine <span class="badge b-lic">Apache-2.0</span> <span class="grade g-a">◎</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://docs.docker.com/engine/install/" target="_blank" rel="noopener">https://docs.docker.com/engine/install/</a></dd>
+<dt>使い方</dt><dd>Linuxサーバ上に公式リポジトリから <code>docker-ce</code> を導入。<code>docker compose up -d</code> で複数コンテナのアプリを起動できます。本書で紹介するツールの多くはDocker Composeでの導入が公式に用意されており、検証環境の構築コストが劇的に下がります。</dd>
+<dt>評価</dt><dd>コンテナ実行環境の標準。<strong>Docker Engine（Linux版CLI・デーモン）はApache-2.0で無償</strong>ですが、<strong>Windows／macOS向けの Docker Desktop は従業員250名以上または年商1,000万ドル以上の組織では有償</strong>です。ここを混同したまま全社配布して後から指摘される事例が多く、企業導入時の最大の落とし穴です。該当する規模なら Podman Desktop / Rancher Desktop / WSL2上のDocker Engine直接利用のいずれかを標準にしてください。</dd>
+</dl>
+</div>
+
+<div class="tool">
+<h4>Podman / Podman Desktop <span class="badge b-lic">Apache-2.0</span> <span class="grade g-b">○</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://podman.io/get-started" target="_blank" rel="noopener">https://podman.io/get-started</a> ／ <a href="https://podman-desktop.io/downloads" target="_blank" rel="noopener">https://podman-desktop.io/downloads</a></dd>
+<dt>使い方</dt><dd>デーモン不要・rootless実行が特徴。コマンド体系はDocker互換で <code>alias docker=podman</code> でほぼ通用します。<code>podman generate systemd</code> でsystemdユニット化でき、サーバ常駐サービスとして扱いやすいのも利点。Composeは <code>podman compose</code>（podman-compose）で対応。</dd>
+<dt>評価</dt><dd>Red Hat主導で、RHEL系では標準のコンテナエンジン。<strong>企業規模による課金がなく、rootlessで動く</strong>ためセキュリティ部門の合意も取りやすい。Docker Desktop有償化の代替として第一候補になります。ただしDocker固有のネットワーク挙動やボリューム周りで細かな差異があり、既存のdocker-compose定義をそのまま移すと動かないケースがあります。移行時は検証工数を見込むこと。</dd>
+</dl>
+</div>
+
+<div class="tool">
+<h4>Rancher Desktop <span class="badge b-lic">Apache-2.0</span> <span class="grade g-b">○</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://rancherdesktop.io/" target="_blank" rel="noopener">https://rancherdesktop.io/</a></dd>
+<dt>使い方</dt><dd>Windows／macOS／Linux向けデスクトップアプリ。containerdまたはdockerd（moby）を選べ、k3sによるローカルKubernetesも同梱。Kubernetesのバージョンを画面から切り替えられます。</dd>
+<dt>評価</dt><dd>SUSE提供でApache-2.0、<strong>従業員数による課金の閾値がなく商用利用も無償</strong>。ローカルでKubernetesまで検証したい開発者に向きます。リソース消費はDocker Desktop同等で、起動速度・安定性は環境差が大きいため、標準配布前にパイロット検証を推奨します。</dd>
+</dl>
+</div>
+
+<div class="tool">
+<h4>Kubernetes <span class="badge b-lic">Apache-2.0</span><span class="badge b-ok">CNCF</span> <span class="grade g-a">◎</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://kubernetes.io/releases/download/" target="_blank" rel="noopener">https://kubernetes.io/releases/download/</a></dd>
+<dt>使い方</dt><dd>自前構築なら <code>kubeadm init</code> でコントロールプレーンを作り、CNI（Calico／Cilium）を入れてワーカーを<code>kubeadm join</code>。運用の実体は「マニフェスト（YAML）をGitで管理し、CI/CDかArgo CDで適用する」ことです。パッケージングにはHelmを使います。</dd>
+<dt>評価</dt><dd>コンテナオーケストレーションの標準。ただし<strong>マイナーバージョンのサポート期間が約14か月と短く（1.34は2026-10-27でEOL、1.35は2027-02-28でEOL）、年2〜3回のアップグレードが事実上必須</strong>です。自前運用は「専任で維持できる体制があるか」が判断軸で、体制がなければマネージドサービス（EKS/AKS/GKE）か、後述のk3s＋Rancherのような軽量構成を選ぶべきです。「とりあえずKubernetes」で塩漬けにすると、EOL版が動き続ける最悪の状態になります。</dd>
+</dl>
+</div>
+
+<div class="tool">
+<h4>k3s <span class="badge b-lic">Apache-2.0</span><span class="badge b-ok">CNCF</span> <span class="grade g-b">○</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://docs.k3s.io/quick-start" target="_blank" rel="noopener">https://docs.k3s.io/quick-start</a></dd>
+<dt>使い方</dt><dd><code>curl -sfL https://get.k3s.io | sh -</code> の1行でシングルノードKubernetesが立ち上がります。etcdの代わりにSQLiteを既定で使い、Traefik・CoreDNS・local-path-provisionerが同梱。HA構成は<code>--cluster-init</code>で組み込みetcdを使うか、外部DB（PostgreSQL/MySQL）をバックエンドにします。</dd>
+<dt>評価</dt><dd>認定Kubernetesでありながら導入が圧倒的に簡単で、<strong>エッジ・拠点サーバ・検証環境・小規模本番に最適</strong>。SUSE（Rancher）が開発しCNCFプロジェクト。上流Kubernetesのバージョン追従も速いです。フル機能のK8sと挙動が微妙に異なる点（同梱コンポーネントの扱い等）があるため、本番のマネージドK8sと完全同一の検証環境にはなりません。</dd>
+</dl>
+</div>
+
+<div class="tool">
+<h4>Rancher（SUSE Rancher Manager） <span class="badge b-lic">Apache-2.0</span> <span class="grade g-b">○</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://ranchermanager.docs.rancher.com/getting-started/quick-start-guides" target="_blank" rel="noopener">https://ranchermanager.docs.rancher.com/getting-started/quick-start-guides</a></dd>
+<dt>使い方</dt><dd>Helmで導入し、複数のKubernetesクラスタ（オンプレ・EKS・AKS等）を1画面で管理。クラスタのプロビジョニング、RBACの集中管理、カタログアプリの配布、監視・ログのアドオン導入をGUIで行えます。</dd>
+<dt>評価</dt><dd>複数クラスタ運用の管理負担を大きく下げます。<strong>Kubernetesに不慣れなチームがGUIで統制を効かせたい場合に有効</strong>。無償で全機能が使え、必要に応じてSUSEの有償サポートを付けられます。Rancher自体もKubernetes上で動くため、管理クラスタの可用性設計が新たな検討事項になる点に注意。</dd>
+</dl>
+</div>
+
+<div class="tool">
+<h4>Harbor <span class="badge b-lic">Apache-2.0</span><span class="badge b-ok">CNCF Graduated</span> <span class="grade g-a">◎</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://goharbor.io/docs/latest/install-config/" target="_blank" rel="noopener">https://goharbor.io/docs/latest/install-config/</a></dd>
+<dt>使い方</dt><dd>オフラインインストーラを展開し<code>harbor.yml</code>にホスト名・証明書を設定して<code>./install.sh</code>（Docker Compose構成）。プロジェクト単位のRBAC、脆弱性スキャン（Trivy同梱）、イメージ署名、レプリケーション（DockerHubや別Harborとのミラー）、保持ポリシーを備えます。Helm chartのリポジトリとしても機能。</dd>
+<dt>評価</dt><dd><strong>社内コンテナレジストリの標準解</strong>。CNCF卒業プロジェクトで、閉域環境の「外部レジストリからのpullを禁止し、Harbor経由に一本化する」という統制要件にそのまま応えられます。スキャン結果に基づくpull禁止ポリシーも設定可能。ストレージ消費が増えやすいため、保持ポリシーとGCの運用設計を最初に決めておくこと。</dd>
+</dl>
+</div>
+
+<h3 id="p1-3">1-3 監視・可観測性</h3>
+
+<div class="tool">
+<h4>Zabbix <span class="badge b-lic">AGPLv3（7.0以降）</span> <span class="grade g-a">◎</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://www.zabbix.com/download" target="_blank" rel="noopener">https://www.zabbix.com/download</a></dd>
+<dt>使い方</dt><dd>公式サイトでOS・DB・Webサーバを選ぶとコピペ可能な導入コマンドが生成されます。サーバ＋フロントエンド＋DB（PostgreSQL推奨）を立て、監視対象にはZabbix Agent 2を入れるのが基本。テンプレート（OS・ミドルウェア・ネットワーク機器）を割り当てるだけで主要項目の監視が始まり、ディスカバリで対象を自動登録できます。SNMP、IPMI、JMX、HTTPエージェント（API監視）にも対応。</dd>
+<dt>評価</dt><dd><strong>国内の統合監視OSSでは最も採用実績が厚く、日本語情報・書籍・商用サポート事業者（SRA OSS、サイオステクノロジー等）が揃っている</strong>のが決定的な強み。「監視・障害検知・通知・レポート」を1製品で完結させたい日本企業の要件に合致します。注意点は3つ。(1) 7.0以降はAGPLv3（6.0以前はGPLv2）。(2) 大規模化するとDBが性能ボトルネックになり、ハウスキーピングとパーティショニングの設計が必須。(3) <strong>8.0 LTSは2026-07時点でベータ段階</strong>のため、新規構築は7.0 LTSで始め、8.0の安定を待って移行するのが安全です。</dd>
+</dl>
+</div>
+
+<div class="tool">
+<h4>Prometheus <span class="badge b-lic">Apache-2.0</span><span class="badge b-ok">CNCF Graduated</span> <span class="grade g-a">◎</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://prometheus.io/download/" target="_blank" rel="noopener">https://prometheus.io/download/</a></dd>
+<dt>使い方</dt><dd>単一バイナリを起動し<code>prometheus.yml</code>にスクレイプ対象を書くだけ。対象側にはExporter（node_exporter、mysqld_exporter、snmp_exporter等）を配置します。Kubernetesではkube-prometheus-stack（Helm）でPrometheus＋Alertmanager＋Grafana＋各種Exporterを一括導入するのが定番。アラートはPromQLで記述し、Alertmanagerが通知の集約・抑制・ルーティングを担当します。</dd>
+<dt>評価</dt><dd><strong>コンテナ／クラウドネイティブ環境のメトリクス監視の標準</strong>。プル型・ラベルベースのデータモデルが動的な環境に強く、Kubernetesとの親和性は他の追随を許しません。一方で (1) 長期保存は本体だけでは不十分（Thanos／Mimirが必要）、(2) ネットワーク機器やレガシーサーバの監視はZabbixの方が楽、(3) 通知先の日本語運用（電話連携等）は別途作り込みが要る、という弱点があります。<strong>「オンプレ資産中心＝Zabbix、コンテナ中心＝Prometheus、両方あるなら併用」</strong>が現実解です。</dd>
+</dl>
+</div>
+
+<div class="tool">
+<h4>Grafana <span class="badge b-lic">AGPLv3</span> <span class="grade g-a">◎</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://grafana.com/grafana/download" target="_blank" rel="noopener">https://grafana.com/grafana/download</a></dd>
+<dt>使い方</dt><dd>パッケージ／Dockerで導入し3000番ポートへアクセス。データソース（Prometheus、Zabbix、PostgreSQL、Elasticsearch、Loki等）を登録してダッシュボードを作成します。公開ダッシュボード（grafana.com/dashboards）をIDでインポートすれば、node_exporter等の定番はすぐに可視化できます。アラート機能も内蔵（Grafana Alerting）。</dd>
+<dt>評価</dt><dd>可視化レイヤの事実上の標準で、<strong>監視だけでなくBI用途のダッシュボードとしても十分に使えます</strong>（時系列・運用指標に強い）。2021年からAGPLv3。無償OSS版でも機能は広く、SSO（OAuth/SAML）の一部やレポート配信、RBACの細粒度制御は有償版（Enterprise）です。SAML連携が必要な場合は要件を先に確認してください。</dd>
+</dl>
+</div>
+
+<div class="tool">
+<h4>Hinemos <span class="badge b-lic">GPL（一部機能は有償）</span><span class="badge b-ok">国産</span> <span class="grade g-b">○</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://www.hinemos.info/" target="_blank" rel="noopener">https://www.hinemos.info/</a> ／ <a href="https://github.com/hinemos/hinemos/releases" target="_blank" rel="noopener">https://github.com/hinemos/hinemos/releases</a></dd>
+<dt>使い方</dt><dd>マネージャ／エージェント構成。専用クライアント（Web）から監視設定とジョブ（ジョブネット）を定義します。監視とジョブスケジューラが1製品に統合されているのが最大の特徴で、「異常検知→ジョブ起動」までを製品内で完結できます。</dd>
+<dt>評価</dt><dd>NTTデータ先端技術が開発する<strong>国産の統合運用管理OSS</strong>。ドキュメント・サポート・トレーニングがすべて日本語で提供され、官公庁・金融系での採用実績があります。2026-04に ver.7.2 を提供開始（生成AIエージェント機能、AWS向けSmart Start、電話通知等）。ジョブ管理まで含めてOSSで賄いたい日本企業には有力な選択肢です。一方、国際的なコミュニティ規模はZabbixに劣り、エンタープライズ機能の一部は商用（サブスクリプション）提供である点を確認してください。</dd>
+</dl>
+</div>
+
+<div class="tool">
+<h4>Nagios Core <span class="badge b-lic">GPLv2</span> <span class="grade g-c">△</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://www.nagios.org/downloads/nagios-core/" target="_blank" rel="noopener">https://www.nagios.org/downloads/nagios-core/</a></dd>
+<dt>使い方</dt><dd>ソースからビルドし、テキスト設定ファイルでホスト・サービス・コマンドを定義。監視の実体は「プラグイン（実行して終了コードを返すスクリプト）」で、独自監視を書くのが容易です。</dd>
+<dt>評価</dt><dd>監視OSSの元祖で、既存環境に残っていることが多い製品。<strong>プラグイン資産とシンプルさは今も価値があります</strong>が、Web UI・設定の扱いやすさ・ディスカバリの面で現代的な製品に見劣りします。新規構築での第一候補にはなりません。既存Nagios環境の移行先としてはZabbixかIcinga 2（設定資産を活かしやすい）が定番です。</dd>
+</dl>
+</div>
+
+<div class="tool">
+<h4>Icinga 2 <span class="badge b-lic">GPLv2</span> <span class="grade g-b">○</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://icinga.com/docs/icinga-2/latest/doc/02-installation/" target="_blank" rel="noopener">https://icinga.com/docs/icinga-2/latest/doc/02-installation/</a></dd>
+<dt>使い方</dt><dd>Nagiosから派生し、独自DSLの設定言語・分散監視・REST APIを備えます。Icinga Web 2がUI、Icinga DBがデータ層。Nagiosプラグインがそのまま使えるため移行負担が小さいのが利点です。</dd>
+<dt>評価</dt><dd><strong>Nagios資産を活かしつつ現代化したい場合の最短経路</strong>。設定をコードで管理しやすく、大規模な分散監視にも耐えます。欧州で採用が多い一方、国内の日本語情報はZabbixに比べて少なく、社内標準にするなら英語ドキュメントを読める体制が前提になります。</dd>
+</dl>
+</div>
+
+<div class="tool">
+<h4>Checkmk Raw Edition <span class="badge b-lic">GPLv2</span> <span class="grade g-b">○</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://checkmk.com/download" target="_blank" rel="noopener">https://checkmk.com/download</a></dd>
+<dt>使い方</dt><dd>OMD（Open Monitoring Distribution）形式のパッケージを入れ<code>omd create mysite</code>でサイトを作成。監視対象にエージェントを配布すると<strong>自動検出（service discovery）で監視項目が一括で作られる</strong>のが最大の特徴で、初期構築が非常に速い。</dd>
+<dt>評価</dt><dd>「監視設定を1つずつ作る」手間を大幅に削減でき、中規模環境の立ち上げ速度は随一。Raw Editionは完全なGPLv2ですが、<strong>高性能コア（CMC）・分散監視の一部・レポート機能は有償のEnterprise</strong>です。無償版で足りるかは監視対象数と要件次第のため、PoCで規模感を確認してから決めるのが安全です。</dd>
+</dl>
+</div>
+
+<div class="tool">
+<h4>Netdata <span class="badge b-lic">GPLv3（Agent）</span> <span class="grade g-b">○</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://www.netdata.cloud/get-netdata/" target="_blank" rel="noopener">https://www.netdata.cloud/get-netdata/</a></dd>
+<dt>使い方</dt><dd>1コマンドでエージェントを入れると、その瞬間から<strong>1秒粒度の数百メトリクスが自動収集され</strong>、19999番ポートのダッシュボードで見られます。設定ゼロで使い始められるのが売り。複数ホストは親子（parent-child）構成で集約します。</dd>
+<dt>評価</dt><dd>障害解析・性能調査の<strong>初動ツールとして非常に優秀</strong>。「とりあえず入れれば原因の当たりがつく」価値は大きい。一方、長期保存・全社集約・アラート統制はNetdata Cloud（無償枠あり・SaaS）前提の設計になりがちで、クラウド送信が許されない環境ではセルフホスト構成の作り込みが必要です。常時1秒粒度はリソースを食うため、収集間隔の調整を推奨します。</dd>
+</dl>
+</div>
+
+<div class="tool">
+<h4>Uptime Kuma <span class="badge b-lic">MIT</span> <span class="grade g-b">○</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://github.com/louislam/uptime-kuma" target="_blank" rel="noopener">https://github.com/louislam/uptime-kuma</a></dd>
+<dt>使い方</dt><dd>Docker 1コンテナで起動。HTTP(S)・TCP・Ping・DNS・証明書有効期限などの死活監視を画面から数クリックで登録し、Slack・Teams・メール・Webhookへ通知。公開ステータスページも作れます。</dd>
+<dt>評価</dt><dd><strong>「外形監視だけ今すぐ欲しい」に対する最短解</strong>。導入5分、UIが分かりやすく、情シスの非専任者でも運用できます。統合監視の代替にはならず（サーバ内部のリソース監視は対象外）、規模が大きくなると管理性が落ちます。ZabbixやPrometheusの補完として、対外サービスのURL監視・証明書期限監視に使うのが最も費用対効果が高い使い方です。</dd>
+</dl>
+</div>
+
+<div class="tool">
+<h4>LibreNMS <span class="badge b-lic">GPLv3</span> <span class="grade g-b">○</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://www.librenms.org/" target="_blank" rel="noopener">https://www.librenms.org/</a></dd>
+<dt>使い方</dt><dd>PHP＋MySQL＋RRDのWebアプリ。SNMPで機器を登録すると、ベンダー別の定義に従ってポート・CPU・温度などを自動検出し、トラフィックグラフとネットワークマップを生成します。</dd>
+<dt>評価</dt><dd><strong>ネットワーク機器の可視化に特化</strong>しており、スイッチ・ルータが多い環境ではZabbixより早く形になります。対応機種の定義が豊富で、国内で流通する主要ベンダー機器はおおむねカバー。サーバ監視まで欲張らず、ネットワーク専用として併用するのが正しい使い方です。</dd>
+</dl>
+</div>
+
+<div class="tool">
+<h4>OpenTelemetry Collector <span class="badge b-lic">Apache-2.0</span><span class="badge b-ok">CNCF</span> <span class="grade g-b">○</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://opentelemetry.io/docs/collector/installation/" target="_blank" rel="noopener">https://opentelemetry.io/docs/collector/installation/</a></dd>
+<dt>使い方</dt><dd>メトリクス・ログ・トレースを統一プロトコル（OTLP）で受け、変換して任意のバックエンド（Prometheus、Loki、Jaeger、商用SaaS）へ送る中継基盤。<code>receivers</code>／<code>processors</code>／<code>exporters</code>をYAMLで組み合わせます。</dd>
+<dt>評価</dt><dd>監視バックエンドのベンダーロックインを外すための<strong>標準的な緩衝材</strong>。「将来SaaSに移す／複数に同時送信する」可能性があるなら、最初からCollectorを挟んでおくと移行コストが激減します。Zabbix 8.0もOpenTelemetry統合を予定しており、今後の相互接続の基盤になります。導入自体は容易ですが、パイプライン設計（サンプリング・属性付与・機微情報の除去）は設計課題として残ります。</dd>
+</dl>
+</div>
+
+<h3 id="p1-4">1-4 ログ・SIEM</h3>
+
+<div class="tool">
+<h4>Elastic Stack（Elasticsearch / Kibana） <span class="badge b-lic">AGPLv3 / SSPL / ELv2 の三重</span> <span class="grade g-b">○</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://www.elastic.co/downloads/" target="_blank" rel="noopener">https://www.elastic.co/downloads/</a></dd>
+<dt>使い方</dt><dd>Elasticsearch（検索・保存）＋Kibana（可視化）＋Beats/Elastic Agent（収集）が基本構成。インデックスライフサイクル管理（ILM）でホット／ウォーム／削除のポリシーを組むのが運用の要です。JVMヒープは物理メモリの50%かつ32GB未満に収めるのが定石。</dd>
+<dt>評価</dt><dd>全文検索を伴うログ基盤としては最高峰。2024-09にAGPLv3が追加され<strong>OSIライセンスに復帰</strong>しました。無償の「Basic」でも認証・RBACの基本機能が使えますが、機械学習・アラート高度機能・クロスクラスタ検索の一部は有償です。リソース消費が大きく、3ノード以上＋ストレージ設計が前提になるため、「ログをとりあえず集める」だけならLokiやGraylogの方が安く済みます。</dd>
+</dl>
+</div>
+
+<div class="tool">
+<h4>OpenSearch <span class="badge b-lic">Apache-2.0</span><span class="badge b-ok">Linux Foundation</span> <span class="grade g-b">○</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://opensearch.org/downloads/" target="_blank" rel="noopener">https://opensearch.org/downloads/</a></dd>
+<dt>使い方</dt><dd>Elasticsearch 7.10からのフォークで、API・クエリDSLはおおむね互換。OpenSearch Dashboards（Kibana相当）とセットで導入します。認証・RBAC・監査ログといったセキュリティ機能が<strong>最初から無償で全機能利用可能</strong>なのが実務上の大きな差です。</dd>
+<dt>評価</dt><dd>Apache-2.0の純粋なOSSで、2024-09にLinux Foundationへ移管され<strong>ガバナンス面の安心感が最も高い</strong>選択肢。AWS OpenSearch Serviceとの互換性もあり、将来のマネージド移行が容易。一方、最新機能の追随やプラグイン充実度はElastic本家がやや先行します。「ライセンスと統制を最優先」ならOpenSearch、「機能最優先」ならElasticという判断軸になります。</dd>
+</dl>
+</div>
+
+<div class="tool">
+<h4>Grafana Loki <span class="badge b-lic">AGPLv3</span> <span class="grade g-b">○</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://grafana.com/oss/loki/" target="_blank" rel="noopener">https://grafana.com/oss/loki/</a></dd>
+<dt>使い方</dt><dd>ログ本文をインデックスせず<strong>ラベルだけを索引化</strong>する設計。収集はPromtail／Grafana Alloy、保存はS3互換オブジェクトストレージ、参照はGrafanaのExploreからLogQLで行います。</dd>
+<dt>評価</dt><dd>Elasticsearch比で<strong>ストレージコストと運用負荷が大幅に低い</strong>のが最大の利点。Prometheus＋Grafanaを既に使っているなら、同じUIでメトリクスとログを行き来できる価値も大きい。反面、全文検索の自由度は低く「キーワードで過去1年を横断検索」のような用途には向きません。ラベル設計を誤るとカーディナリティ爆発で性能が崩れるため、設計時の注意が必要です。</dd>
+</dl>
+</div>
+
+<div class="tool">
+<h4>Fluentd / Fluent Bit <span class="badge b-lic">Apache-2.0</span><span class="badge b-ok">CNCF Graduated</span> <span class="grade g-a">◎</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://www.fluentd.org/download" target="_blank" rel="noopener">https://www.fluentd.org/download</a> ／ <a href="https://docs.fluentbit.io/manual/installation/getting-started-with-fluent-bit" target="_blank" rel="noopener">https://docs.fluentbit.io/manual/installation/getting-started-with-fluent-bit</a></dd>
+<dt>使い方</dt><dd>input（tail／syslog／systemd）→ filter（パース・マスキング）→ output（Elasticsearch／S3／Kafka／Loki）をプラグインで組む構成。軽量なエッジ側にFluent Bit（C製・メモリ数MB）、集約側にFluentd（Ruby製・プラグイン豊富）を置く二段構成が定番です。</dd>
+<dt>評価</dt><dd>ログ収集の事実上の標準で、<strong>日本発のOSSがCNCF卒業プロジェクトになった代表例</strong>（作者は日本人、国内の情報も豊富）。バックエンドを問わず使えるため、ログ基盤を将来入れ替える際の緩衝材として機能します。バッファ設定（メモリ／ファイル、再送、キュー上限）を詰めないと障害時にログ欠損や停止を招くため、本番投入前に必ず異常系の検証を行うこと。</dd>
+</dl>
+</div>
+
+<div class="tool">
+<h4>Graylog Open <span class="badge b-lic">SSPL（Openエディション）</span> <span class="grade g-c">△</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://graylog.org/products/source-available/" target="_blank" rel="noopener">https://graylog.org/products/source-available/</a></dd>
+<dt>使い方</dt><dd>Graylog本体＋OpenSearch/Elasticsearch＋MongoDBの3点構成。syslog・GELF・Beatsで受信し、パイプラインルールでパース、ストリームで振り分け、検索・ダッシュボード・アラートを提供します。</dd>
+<dt>評価</dt><dd>「ログ管理製品」としての完成度が高く、Elastic Stackを自前で組むよりUI・権限・アラートが整っています。ただし<strong>OpenエディションはSSPLでありOSIライセンスではない</strong>点、およびセキュリティ（SIEM）機能の多くが有償である点に注意。調達規程でOSS限定なら選定できない可能性があります。</dd>
+</dl>
+</div>
+
+<div class="tool">
+<h4>Wazuh <span class="badge b-lic">AGPLv3</span> <span class="grade g-b">○</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://documentation.wazuh.com/current/installation-guide/index.html" target="_blank" rel="noopener">https://documentation.wazuh.com/current/installation-guide/index.html</a></dd>
+<dt>使い方</dt><dd>Wazuh Manager＋Indexer（OpenSearch派生）＋Dashboardの3コンポーネント。エンドポイントにエージェントを入れると、ファイル完全性監視（FIM）、ログ解析、脆弱性検出、設定評価（CIS Benchmark）、MITRE ATT&amp;CKマッピングが一括で有効になります。オールインワンのインストールスクリプトあり。</dd>
+<dt>評価</dt><dd><strong>無償でSIEM／XDR相当の機能が一式揃う稀有な製品</strong>。中堅企業が「EDR製品を買う前に、まず可視化と資産の実態把握をしたい」という段階で極めて有効です。全機能が無償（有償はサポートとクラウド版）。ただしチューニングなしでは誤検知が多く、ルール整備と運用体制（見る人・対応する人）が伴わないと形骸化します。商用EDRの置き換えとして提案する際は、対応（レスポンス）能力の差を正直に説明すること。</dd>
+</dl>
+</div>
+</section>
+
+
+<section id="p1b">
+<h2>第1部 インフラ管理（続き）</h2>
+
+<h3 id="p1-5">1-5 ネットワーク・セキュリティ</h3>
+
+<div class="tool">
+<h4>NetBox <span class="badge b-lic">Apache-2.0</span> <span class="grade g-a">◎</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://netboxlabs.com/docs/netbox/installation/" target="_blank" rel="noopener">https://netboxlabs.com/docs/netbox/installation/</a></dd>
+<dt>使い方</dt><dd>Django＋PostgreSQL＋Redisで構成。ラック・機器・ケーブル・IPアドレス（IPAM）・VLAN・回線・仮想マシンを台帳として登録し、<strong>REST/GraphQL APIで他システムから参照</strong>できます。Ansibleの動的インベントリのソースにする使い方が定番で、「台帳＝真実の源（Source of Truth）」として構成管理と連携させます。</dd>
+<dt>評価</dt><dd>ネットワーク／インフラ台帳のデファクト。<strong>Excel管理からの脱却先として最も費用対効果が高い</strong>製品です。データモデルが実務に即しており、導入即日から使えます。落とし穴は「台帳は入れた瞬間から陳腐化する」こと。手入力運用にすると必ず現実と乖離するため、自動同期（機器からの取り込み・構築時のAPI登録）をセットで設計してください。有償のNetBox Enterprise／Cloudもありますが、OSS版で通常の台帳用途は十分です。</dd>
+</dl>
+</div>
+
+<div class="tool">
+<h4>OPNsense / pfSense CE <span class="badge b-lic">BSD-2-Clause / Apache-2.0</span> <span class="grade g-b">○</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://opnsense.org/download/" target="_blank" rel="noopener">https://opnsense.org/download/</a> ／ <a href="https://www.pfsense.org/download/" target="_blank" rel="noopener">https://www.pfsense.org/download/</a></dd>
+<dt>使い方</dt><dd>FreeBSDベースのファイアウォール／ルータ。専用機または汎用PC・VMにインストールし、Web UIからNAT・VPN（IPsec／WireGuard／OpenVPN）・DHCP・DNS・IDS（Suricata連携）・トラフィック整形を設定します。</dd>
+<dt>評価</dt><dd>拠点ルータ・検証環境・DMZ境界などで実績十分。<strong>WireGuard VPNやIDS込みの機能を無償で得られる</strong>のは中小拠点で効きます。ただし本番の基幹回線境界に置く場合、故障時の保守（機器調達・オンサイト対応）を誰が担うかを決めておく必要があります。国内では商用アプライアンス（FortiGate等）が主流で、監査・運用委託の観点から代替提案が通りにくい領域でもあります。</dd>
+</dl>
+</div>
+
+<div class="tool">
+<h4>Wireshark <span class="badge b-lic">GPLv2</span> <span class="grade g-a">◎</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://www.wireshark.org/download.html" target="_blank" rel="noopener">https://www.wireshark.org/download.html</a></dd>
+<dt>使い方</dt><dd>パケットキャプチャ＆解析の定番。Windows版はインストーラにNpcapが同梱。実務では本番サーバ上ではCUIの<code>tshark</code>／<code>dumpcap</code>でキャプチャし、pcapファイルを手元のWiresharkで開く手順が安全です。表示フィルタ（<code>http.request</code>、<code>tcp.analysis.retransmission</code>、<code>ip.addr==x.x.x.x</code>）を覚えるだけで切り分け速度が段違いになります。</dd>
+<dt>評価</dt><dd>ネットワーク障害・性能問題の<strong>最終的な事実確認手段</strong>であり、代替がありません。導入時の注意は技術面より運用ルール面で、パケットには認証情報や個人情報が含まれ得るため、<strong>取得・保管・削除の手順を事前に規程化</strong>しておくべきです。無断キャプチャがコンプライアンス問題になる事例があります。</dd>
+</dl>
+</div>
+
+<div class="tool">
+<h4>Nmap <span class="badge b-lic">NPSL（GPL派生の独自）</span> <span class="grade g-a">◎</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://nmap.org/download" target="_blank" rel="noopener">https://nmap.org/download</a></dd>
+<dt>使い方</dt><dd>ポートスキャン・サービス検出の標準ツール。<code>nmap -sV -p- 192.168.1.0/24</code> で開放ポートとサービス版数を洗い出し、NSEスクリプト（<code>--script vuln</code>等）で既知脆弱性の当たりを付けられます。</dd>
+<dt>評価</dt><dd>資産棚卸し・不要ポートの検出に必須。<strong>必ず事前承認を取ってから実行すること</strong>（自社ネットワークであっても、監視装置がインシデント検知として反応します）。ライセンスはGPL派生の独自ライセンスで、商用製品への組み込み再配布には別途条件があるため、ツール内蔵を検討する場合は確認が必要です。</dd>
+</dl>
+</div>
+
+<div class="tool">
+<h4>Suricata / Zeek <span class="badge b-lic">GPLv2 / BSD</span> <span class="grade g-b">○</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://docs.suricata.io/en/latest/install.html" target="_blank" rel="noopener">https://docs.suricata.io/en/latest/install.html</a> ／ <a href="https://zeek.org/get-zeek/" target="_blank" rel="noopener">https://zeek.org/get-zeek/</a></dd>
+<dt>使い方</dt><dd>SuricataはシグネチャベースのIDS/IPS（Emerging Threatsルールを日次更新して使用）、Zeekは通信を構造化ログに変換するネットワーク分析基盤。どちらもミラーポート／TAPからのトラフィックを受け、出力をElasticsearchやWazuhに流して分析します。</dd>
+<dt>評価</dt><dd>ネットワーク側の検知を内製する場合の標準部品。<strong>Zeekの「全通信をメタデータ化して残す」設計はインシデント調査で強力</strong>です。いずれも導入より運用（ルール更新、誤検知の抑制、アラートを見る人の確保）が本体であり、体制なしに入れても資産になりません。SOC機能を内製する意思がある組織向けです。</dd>
+</dl>
+</div>
+
+<div class="tool">
+<h4>Greenbone Community Edition（OpenVAS） <span class="badge b-lic">GPLv2</span> <span class="grade g-b">○</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://www.greenbone.net/en/community-edition/" target="_blank" rel="noopener">https://www.greenbone.net/en/community-edition/</a></dd>
+<dt>使い方</dt><dd>脆弱性スキャナ。Docker Composeでの導入が公式に用意されています。スキャン対象と認証情報（クレデンシャルスキャン）を登録し、スケジュール実行してレポート（PDF/CSV）を出力。</dd>
+<dt>評価</dt><dd><strong>無償で本格的な脆弱性スキャンを回せる数少ない選択肢</strong>で、社内サーバの定期診断に実用レベルです。注意点は、無償のCommunity Feedは商用のEnterprise Feedに比べて検査項目の更新が遅く、カバレッジが劣ること。外部公開システムの診断を無償版だけで済ませる判断は危険で、商用診断サービスとの併用を前提に位置づけるべきです。</dd>
+</dl>
+</div>
+
+<div class="tool">
+<h4>Trivy <span class="badge b-lic">Apache-2.0</span><span class="badge b-ok">国産由来</span> <span class="grade g-a">◎</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://trivy.dev/" target="_blank" rel="noopener">https://trivy.dev/</a> ／ <a href="https://github.com/aquasecurity/trivy/releases" target="_blank" rel="noopener">https://github.com/aquasecurity/trivy/releases</a></dd>
+<dt>使い方</dt><dd>単一バイナリ。<code>trivy image nginx:latest</code> でコンテナイメージの脆弱性、<code>trivy fs .</code> でソースツリーの依存関係・秘密情報・IaC設定ミス、<code>trivy k8s</code> でクラスタ全体を検査。CIに組み込み、<code>--exit-code 1 --severity HIGH,CRITICAL</code> でビルドを落とすのが定番の使い方です。SBOM（CycloneDX／SPDX）出力にも対応。</dd>
+<dt>評価</dt><dd>コンテナ／IaCスキャナの事実上の標準で、<strong>導入が容易な割に得られる効果が非常に大きい</strong>。日本人開発者が作りAqua Securityが支援、Apache-2.0。HarborやGitLabにも組み込まれています。注意点は、検出結果をそのまま全部直そうとすると運用が破綻すること。<strong>「修正可能（fixed version あり）かつHIGH以上」から着手する</strong>など、トリアージ方針を先に決めてください。</dd>
+</dl>
+</div>
+
+<div class="tool">
+<h4>osquery <span class="badge b-lic">Apache-2.0 / GPLv2</span> <span class="grade g-b">○</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://osquery.io/" target="_blank" rel="noopener">https://osquery.io/</a> ／ <a href="https://github.com/osquery/osquery/releases" target="_blank" rel="noopener">https://github.com/osquery/osquery/releases</a></dd>
+<dt>使い方</dt><dd>OSの状態（プロセス、インストール済みソフト、ユーザー、ネットワーク接続、USB接続履歴等）を<strong>SQLで問い合わせられる</strong>エージェント。<code>SELECT name, version FROM programs;</code> のように書け、定期クエリの結果をログとして集約すればインベントリ・異常検知の基盤になります。集中管理にはFleet等を併用。</dd>
+<dt>評価</dt><dd>Meta発。<strong>「全端末で今この条件に一致する端末は？」を数分で答えられる</strong>のが最大の価値で、脆弱性対応やインシデント初動で威力を発揮します。Windows対応もあり。単体では集中管理UIがないため、fleetdm等と組み合わせる前提で計画してください。</dd>
+</dl>
+</div>
+
+<h3 id="p1-6">1-6 認証・ディレクトリ</h3>
+
+<div class="tool">
+<h4>Keycloak <span class="badge b-lic">Apache-2.0</span><span class="badge b-ok">CNCF</span> <span class="grade g-a">◎</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://www.keycloak.org/downloads" target="_blank" rel="noopener">https://www.keycloak.org/downloads</a></dd>
+<dt>使い方</dt><dd>OpenID Connect／OAuth 2.0／SAML 2.0のIdP。<code>docker run quay.io/keycloak/keycloak start-dev</code> で即検証でき、本番はPostgreSQL＋リバースプロキシ＋クラスタ構成。レルム（テナント）を作り、クライアント（アプリ）を登録して、ユーザーフェデレーション（LDAP/AD連携）やIdentity Brokering（Entra ID等との連携）を設定します。多要素認証・パスワードポリシー・認証フローのカスタマイズも標準機能。</dd>
+<dt>評価</dt><dd>OSSのIdPでは<strong>ほぼ一択と言える完成度</strong>。Red Hat build of Keycloak として商用サポート版も存在し、リリースも活発（2026-09時点で26.7.4）。社内アプリのSSO統合、B2Cの認証基盤、Kubernetes・Grafana・GitLab等のOIDC連携の受け皿として広く使えます。注意点は2つ。(1) メジャー／マイナーアップグレードで管理UIや設定項目が変わることがあり、バージョン追随の運用が必要。(2) 認証基盤は単一障害点になるため、HA構成とバックアップ、証明書更新の手順整備が必須です。</dd>
+</dl>
+</div>
+
+<div class="tool">
+<h4>authentik <span class="badge b-lic">MIT（一部有償機能あり）</span> <span class="grade g-b">○</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://docs.goauthentik.io/install-config/install/docker-compose/" target="_blank" rel="noopener">https://docs.goauthentik.io/install-config/install/docker-compose/</a></dd>
+<dt>使い方</dt><dd>Docker Composeで導入。OIDC／SAMLに加え、<strong>リバースプロキシ型のForward Auth</strong>（認証機能のないWebアプリの前段に認証を付ける）が簡単なのが特徴。フロー（認証の流れ）をGUIで組み立てられます。</dd>
+<dt>評価</dt><dd>Keycloakより導入・UIが平易で、中小規模やホームラボから業務利用まで採用が伸びています。<strong>「認証機能のない社内Webツールにまとめてログインを付ける」用途で特に有効</strong>。エンタープライズ要件（大規模フェデレーション、商用サポート）ではKeycloakの実績に及ばないため、規模と要件で選び分けてください。</dd>
+</dl>
+</div>
+
+<div class="tool">
+<h4>FreeIPA <span class="badge b-lic">GPLv3</span> <span class="grade g-b">○</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://www.freeipa.org/page/Downloads" target="_blank" rel="noopener">https://www.freeipa.org/page/Downloads</a></dd>
+<dt>使い方</dt><dd>389 Directory Server＋Kerberos＋DNS＋認証局（Dogtag）を統合した、<strong>Linux版Active Directory</strong>と言える製品。<code>ipa-server-install</code>で構築し、クライアントは<code>ipa-client-install</code>でドメイン参加。sudo権限やHBAC（ホストベースアクセス制御）を中央管理でき、Active Directoryとの信頼関係も構築可能です。</dd>
+<dt>評価</dt><dd>Linuxサーバが多い環境での<strong>アカウント・権限の中央管理の定番</strong>。RHEL系ではIdMとして商用サポート対象になります。一方、Windows端末の管理はADの領域であり置き換えにはなりません。「Windows端末＝AD／Entra ID、Linuxサーバ群＝FreeIPA、AD信頼で連携」という構成が実務的です。</dd>
+</dl>
+</div>
+
+<div class="tool">
+<h4>OpenLDAP <span class="badge b-lic">OpenLDAP Public License</span> <span class="grade g-c">△</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://www.openldap.org/software/download/" target="_blank" rel="noopener">https://www.openldap.org/software/download/</a></dd>
+<dt>使い方</dt><dd>LDAPディレクトリの基礎実装。<code>slapd</code>を設定（cn=config形式）し、スキーマとDITを設計してエントリを投入します。レプリケーション（syncrepl）で冗長化。</dd>
+<dt>評価</dt><dd>枯れており軽量ですが、<strong>設計・運用の難度が高く、GUIも標準では付属しません</strong>。新規に「ユーザー管理基盤が欲しい」だけならFreeIPAやKeycloakを選ぶ方が実装・運用コストが低く済みます。既存システムがLDAPを要求する場合のバックエンド、という位置づけが現実的です。</dd>
+</dl>
+</div>
+
+<h3 id="p1-7">1-7 バックアップ</h3>
+
+<div class="tool">
+<h4>Proxmox Backup Server <span class="badge b-lic">AGPLv3</span> <span class="grade g-a">◎</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://www.proxmox.com/en/downloads/proxmox-backup-server" target="_blank" rel="noopener">https://www.proxmox.com/en/downloads/proxmox-backup-server</a></dd>
+<dt>使い方</dt><dd>専用ISOでインストールし、データストアを作成してProxmox VE側からバックアップ先として登録。<strong>ブロック単位の重複排除＋増分バックアップ</strong>で、毎回フルバックアップに見えて実データは差分のみ。ファイル単位のリストア、検証ジョブ（整合性チェック）、リモートPBSへの同期（オフサイト保管）に対応します。Linux／Windows向けのファイルバックアップクライアントもあり。</dd>
+<dt>評価</dt><dd>Proxmox VEを使うなら<strong>実質必須の組み合わせ</strong>。商用バックアップ製品に匹敵する重複排除効率とリストア速度を無償で得られます。単体でも優秀ですが、真価はPVE連携時。3-2-1ルール（3世代・2媒体・1オフサイト）を満たすには、リモート同期先かテープ（PBSはテープ対応あり）の追加設計が必要です。</dd>
+</dl>
+</div>
+
+<div class="tool">
+<h4>restic <span class="badge b-lic">BSD-2-Clause</span> <span class="grade g-a">◎</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://restic.net/" target="_blank" rel="noopener">https://restic.net/</a></dd>
+<dt>使い方</dt><dd>単一バイナリ。<code>restic init --repo s3:s3.amazonaws.com/bucket</code> でリポジトリを作り、<code>restic backup /data</code> で暗号化・重複排除された増分バックアップ。<code>restic forget --keep-daily 7 --keep-weekly 4 --prune</code> で世代管理。S3・Azure Blob・SFTP・ローカル・rclone経由の各種クラウドに対応します。</dd>
+<dt>評価</dt><dd><strong>常時暗号化・重複排除・クラウド直行</strong>という現代的な要件を最小構成で満たす優等生。スクリプトに組み込みやすく、cron／systemd timerでの定期実行が容易です。大規模リポジトリでは<code>prune</code>が重くなる点、GUIや集中管理がない点（必要ならBackrest等のUIを併用）が弱点。サーバ数十台までのファイルバックアップなら第一候補です。</dd>
+</dl>
+</div>
+
+<div class="tool">
+<h4>BorgBackup <span class="badge b-lic">BSD</span> <span class="grade g-b">○</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://www.borgbackup.org/" target="_blank" rel="noopener">https://www.borgbackup.org/</a></dd>
+<dt>使い方</dt><dd>resticと同系統（重複排除・圧縮・暗号化）。SSH越しの別サーバかローカルのリポジトリに対して<code>borg create</code>／<code>borg prune</code>。<code>borgmatic</code>を併用すると設定ファイルベースで運用できます。</dd>
+<dt>評価</dt><dd>重複排除効率と実績はresticと双璧。<strong>オブジェクトストレージへの直接書き込みに対応しない</strong>（rclone併用が必要）点が構成上の分かれ目で、保管先がS3ならrestic、保管先が自社の別サーバならBorgが素直です。</dd>
+</dl>
+</div>
+
+<div class="tool">
+<h4>Bareos / Bacula <span class="badge b-lic">AGPLv3 / AGPLv3</span> <span class="grade g-b">○</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://www.bareos.org/download/" target="_blank" rel="noopener">https://www.bareos.org/download/</a> ／ <a href="https://www.bacula.org/bacula-binary-package-download/" target="_blank" rel="noopener">https://www.bacula.org/bacula-binary-package-download/</a></dd>
+<dt>使い方</dt><dd>Director（統制）／Storage Daemon（保管）／File Daemon（対象）に分かれたクライアント・サーバ型。ジョブ・スケジュール・保持世代・メディアプール（テープ含む）を定義して集中運用します。BareosはVMware・Proxmox VE・Hyper-Vのイメージバックアップにも対応。</dd>
+<dt>評価</dt><dd><strong>数百台規模・テープ運用・世代管理の統制が必要な環境向けの本格派</strong>。BareosはBaculaからのフォークで、現在はBareosの方がコミュニティ・機能更新とも活発です（有償サブスクリプションあり）。設定は独自の設定言語で学習コストが高く、小規模ではresticの方が総コストは低い。「バックアップ運用を製品として統制したい」場合に選ぶ製品です。</dd>
+</dl>
+</div>
+
+<div class="tool">
+<h4>UrBackup <span class="badge b-lic">AGPLv3</span> <span class="grade g-b">○</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://www.urbackup.org/download.html" target="_blank" rel="noopener">https://www.urbackup.org/download.html</a></dd>
+<dt>使い方</dt><dd>サーバを立ててクライアントを配布すると、LAN内のWindows端末を自動検出して<strong>ファイル＋イメージ（ベアメタルリストア可能）</strong>の両方をバックアップします。ユーザーはWeb画面から自分のファイルを復元可能。</dd>
+<dt>評価</dt><dd><strong>社内PCのバックアップを無償で仕組み化する用途では最も実用的</strong>。特にWindows端末のイメージバックアップを自動で回せる点が独自の強みです。クラウド保管には向かず、LAN内の集中バックアップサーバ前提。端末台数が増えるとストレージ設計が課題になります。</dd>
+</dl>
+</div>
+
+<div class="tool">
+<h4>Kopia <span class="badge b-lic">Apache-2.0</span> <span class="grade g-b">○</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://kopia.io/docs/installation/" target="_blank" rel="noopener">https://kopia.io/docs/installation/</a></dd>
+<dt>使い方</dt><dd>CLIとGUI（KopiaUI）の両方を公式提供。restic同様の暗号化・重複排除バックアップで、S3・Azure・GCS・SFTP・WebDAVに対応。ポリシー（保持世代・圧縮・除外）をディレクトリ単位で設定できます。</dd>
+<dt>評価</dt><dd>resticの機能に<strong>公式GUIと細やかなポリシー制御</strong>を加えた位置づけ。個人端末・小規模チームでGUIが要る場合に有力です。エンタープライズでの実績はresticに劣るため、サーバ群の標準にするなら情報量の多いresticを推奨します。</dd>
+</dl>
+</div>
+
+<div class="tool">
+<h4>Veeam Backup &amp; Replication Community Edition <span class="badge b-danger">無償・プロプライエタリ</span> <span class="grade g-c">△</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://www.veeam.com/products/free/backup-recovery.html" target="_blank" rel="noopener">https://www.veeam.com/products/free/backup-recovery.html</a></dd>
+<dt>使い方</dt><dd>Windowsサーバにインストールし、VMware／Hyper-V／物理サーバのバックアップを最大10ワークロードまで無償で実施できます。</dd>
+<dt>評価</dt><dd>OSSではありませんが、<strong>小規模環境で「商用製品と同じUI・信頼性」を無償で得られる</strong>選択肢として実務上の存在感があります。10ワークロード制限とサポートなしが制約。将来の有償移行が視野にあるなら操作性の連続性という利点があり、OSSに拘らない場合は比較対象に入れる価値があります。（無償版の上限・条件は改定されうるため、導入時に最新の条件を必ず確認すること。）</dd>
+</dl>
+</div>
+
+<h3 id="p1-8">1-8 IT資産・サービス管理</h3>
+
+<div class="tool">
+<h4>GLPI <span class="badge b-lic">GPLv3</span> <span class="grade g-b">○</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://glpi-project.org/downloads/" target="_blank" rel="noopener">https://glpi-project.org/downloads/</a></dd>
+<dt>使い方</dt><dd>PHP＋MySQL/MariaDBのWebアプリ。IT資産管理（ハード・ソフト・ライセンス・契約）とサービスデスク（インシデント・要求・SLA・ナレッジ）を1つで賄います。エージェント（GLPI Agent）を端末に入れるとハード・ソフト構成を自動収集。プラグインでフィールドや連携を拡張できます。</dd>
+<dt>評価</dt><dd><strong>ITIL的な資産管理＋ヘルプデスクを無償で一式揃えられる</strong>数少ない製品で、欧州の公共機関を中心に大規模採用実績があります。日本語UIあり。落とし穴は、日本の「資産管理台帳」「棚卸し」の商習慣と項目が完全一致しないためカスタマイズが要ること、日本語の実装事例が限られることです。情シスに内製できる人が1人いる前提なら有力です。</dd>
+</dl>
+</div>
+
+<div class="tool">
+<h4>Snipe-IT <span class="badge b-lic">AGPLv3</span> <span class="grade g-b">○</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://snipeitapp.com/" target="_blank" rel="noopener">https://snipeitapp.com/</a></dd>
+<dt>使い方</dt><dd>Laravel製。資産（PC・スマホ・周辺機器）の購入日・保証期限・貸出先・ステータスを台帳管理し、<strong>チェックアウト／チェックイン（貸出・返却）</strong>の運用に最適化されています。バーコード／QRラベルの発行、棚卸し、期限通知メールに対応。</dd>
+<dt>評価</dt><dd>GLPIより機能を絞った分<strong>「資産の貸出管理」に限ればすぐ使える</strong>。情シスがExcelで管理している端末台帳の置き換えとして導入障壁が低い。サービスデスク機能はないため、問い合わせ管理が必要ならZammad等と併用します。</dd>
+</dl>
+</div>
+
+<div class="tool">
+<h4>Zammad <span class="badge b-lic">AGPLv3</span> <span class="grade g-b">○</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://docs.zammad.org/en/latest/install/docker-compose.html" target="_blank" rel="noopener">https://docs.zammad.org/en/latest/install/docker-compose.html</a> ／ <a href="https://github.com/zammad/zammad" target="_blank" rel="noopener">https://github.com/zammad/zammad</a></dd>
+<dt>使い方</dt><dd>メール・Web フォーム・チャット・電話を1つのチケットに集約するヘルプデスク。メールアカウントを登録するだけで、受信メールが自動でチケット化されます。SLA、テキストモジュール（定型文）、ナレッジベース、レポートを標準装備。</dd>
+<dt>評価</dt><dd><strong>「情シス宛メールの管理が属人化している」問題への現実的な解</strong>。OTRSの後継的な位置づけで、UIが現代的で教育コストが低い。日本語対応あり。全機能が無償（有償はホスティングとサポート）。導入自体は容易ですが、チケット分類・エスカレーション・SLAの設計を先に決めないと、単なる共有メールボックスと変わらなくなります。</dd>
+</dl>
+</div>
+
+<div class="tool">
+<h4>OCS Inventory NG <span class="badge b-lic">GPLv2</span> <span class="grade g-c">△</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://ocsinventory-ng.org/?page_id=1548&amp;lang=en" target="_blank" rel="noopener">https://ocsinventory-ng.org/</a></dd>
+<dt>使い方</dt><dd>エージェントを配布して端末のハード／ソフト構成を自動収集。ソフトウェア配布機能やIPディスカバリも備え、GLPIとの連携が公式に用意されています。</dd>
+<dt>評価</dt><dd>インベントリ収集に特化した老舗。<strong>GLPIの収集エンジンとして組み合わせる</strong>使い方が中心です。単体の管理UIは古さがあり、現在はGLPI Agentで収集を賄う構成の方が一般的になっています。既存環境で使われている場合に理解しておく製品、という位置づけ。</dd>
+</dl>
+</div>
+
+<div class="tool">
+<h4>Redmine <span class="badge b-lic">GPLv2</span><span class="badge b-ok">国内実績多数</span> <span class="grade g-a">◎</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://www.redmine.org/projects/redmine/wiki/Download" target="_blank" rel="noopener">https://www.redmine.org/projects/redmine/wiki/Download</a></dd>
+<dt>使い方</dt><dd>Ruby on Rails製。プロジェクト／チケット（課題）／ガントチャート／工数／Wiki／文書を統合管理し、Git・Subversionリポジトリを紐付けてコミットとチケットを相互リンクできます。導入はBitnamiスタックやDocker公式イメージが手軽。ロール×トラッカー×ステータスのワークフロー定義が強力です。</dd>
+<dt>評価</dt><dd><strong>日本で最も普及しているOSSのプロジェクト／課題管理ツール</strong>で、日本語書籍・事例・プラグイン・受託開発会社が揃っています。情シスの作業依頼管理、開発の課題管理、保守契約の問い合わせ管理まで幅広く適用可能。2026年時点で 6.x 系と 7.x 系が並行して更新されています。注意点は、プラグイン多用でバージョンアップが困難になること。<strong>標準機能＋最小限のプラグインで運用する</strong>のが長持ちさせるコツです。</dd>
+</dl>
+</div>
+</section>
+
+
+<section id="p2">
+<h2>第2部 DB管理</h2>
+<p>DB領域は「エンジン本体」「管理GUI」「運用ツール（冗長化・バックアップ・変更管理）」の3層で考えます。エンジンを無償にしても、<strong>冗長化とバックアップの設計・運用が伴わなければ商用DBの代替にはなりません</strong>。ここが商用DBとの実質的なコスト差の所在です。</p>
+
+<h3 id="p2-1">2-1 RDBMS本体</h3>
+
+<div class="tool cat-db">
+<h4>PostgreSQL <span class="badge b-lic">PostgreSQL License（BSD系）</span> <span class="grade g-a">◎</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://www.postgresql.org/download/" target="_blank" rel="noopener">https://www.postgresql.org/download/</a></dd>
+<dt>使い方</dt><dd>公式リポジトリ（PGDG）からOS別にパッケージ導入、Windowsは EDB のインストーラ。初期設定では<code>postgresql.conf</code>の<code>shared_buffers</code>（物理メモリの25%目安）、<code>work_mem</code>、<code>max_connections</code>、<code>wal_level</code>、および<code>pg_hba.conf</code>の接続許可を調整します。運用の要は「WALアーカイブ＋ベースバックアップによるPITR」「autovacuumの監視」「<code>pg_stat_statements</code>による遅いSQLの特定」の3点。拡張機能（PostGIS、pgvector、pg_partman等）で用途を広げられます。</dd>
+<dt>評価</dt><dd><strong>商用RDBMSの代替として最も実績があり、国内の商用サポート事業者（SRA OSS、富士通、NECほか）・技術者・日本語情報がすべて揃っている</strong>唯一に近い選択肢。ライセンスはBSD系で極めて寛容、単一ベンダー支配がない（PostgreSQL Global Development Group）ためライセンス変更リスクも実質ありません。メジャーバージョンは年1回（毎年9月頃）で<strong>サポート期間は5年</strong>。2026-09にPostgreSQL 19がリリース予定です。落とし穴は、メジャーバージョンアップが<code>pg_upgrade</code>または論理レプリケーションによる計画作業になること、およびVACUUM／XID周回の理解なしに大量更新系システムを運用すると障害になることです。</dd>
+</dl>
+</div>
+
+<div class="tool cat-db">
+<h4>MySQL Community Server <span class="badge b-lic">GPLv2（例外条項付き）</span> <span class="grade g-b">○</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://dev.mysql.com/downloads/mysql/" target="_blank" rel="noopener">https://dev.mysql.com/downloads/mysql/</a></dd>
+<dt>使い方</dt><dd>Yum/APT公式リポジトリまたはWindows MSI。<code>innodb_buffer_pool_size</code>（物理メモリの50〜70%）、文字コード（<code>utf8mb4</code>）、<code>binlog</code>設定が初期チューニングの中心。レプリケーション（非同期／準同期／グループレプリケーション）は標準機能で、InnoDB Clusterを組めば自動フェイルオーバーまで到達できます。</dd>
+<dt>評価</dt><dd>Web系を中心に採用実績は膨大。<strong>ただしバージョン体系が2026年に変わりました</strong>。LTSは 8.4系 と 9.7系 で、Innovation版は 2026-07 の <strong>MySQL 26.7</strong> からカレンダーバージョニング（YY.M.P）に移行しています。「9の次は10」ではないため、社内標準の版数指定を書き換える必要があります。またOracleの製品であり、商用版（Enterprise Edition）との機能差（監査プラグイン、エンタープライズバックアップ、スレッドプール等）が明確に存在します。GPLv2のため、自社製品に組み込んで配布する場合は商用ライセンスの検討が必要です（社内利用なら問題なし）。</dd>
+</dl>
+</div>
+
+<div class="tool cat-db">
+<h4>MariaDB Server <span class="badge b-lic">GPLv2</span> <span class="grade g-b">○</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://mariadb.org/download/" target="_blank" rel="noopener">https://mariadb.org/download/</a></dd>
+<dt>使い方</dt><dd>MySQLからのフォークで、接続プロトコル・SQL・ツール群はおおむね互換。多くのLinuxディストリビューションで標準パッケージとして採用されています。ストレージエンジンの選択肢が広い（InnoDB、Aria、ColumnStore、Spider）のが特徴。</dd>
+<dt>評価</dt><dd>MariaDB Foundationが中立的に管理しており、<strong>「Oracle製品を避けたい」要件に応えられる</strong>のが最大の採用理由。12系では .3 リリースがLTSという方針で、12.3系がLTSに指定されています。注意点は、<strong>MySQLとの互換性が年々薄れている</strong>こと（JSON型の扱い、認証プラグイン、レプリケーションのGTID仕様などが非互換）。「MySQLの完全な代替」という前提で設計すると移行時に問題が出ます。国内では スマートスタイル、サイオステクノロジー等が商用サポートを提供しています。</dd>
+</dl>
+</div>
+
+<div class="tool cat-db">
+<h4>SQLite <span class="badge b-lic">Public Domain</span> <span class="grade g-a">◎</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://www.sqlite.org/download.html" target="_blank" rel="noopener">https://www.sqlite.org/download.html</a></dd>
+<dt>使い方</dt><dd>サーバ不要の組み込みDB。1ファイル＝1データベースで、アプリケーションにライブラリとしてリンクして使います。WALモード（<code>PRAGMA journal_mode=WAL</code>）にすると読み書きの並行性が大きく改善します。</dd>
+<dt>評価</dt><dd>世界で最も広く配布されているDBエンジン。<strong>パブリックドメインでライセンス上の懸念が一切ない</strong>点は業務ツール内蔵時に大きな利点です。単一ファイルのため配布・バックアップが容易。複数プロセスからの高頻度書き込みには向かず、Webアプリの共有DBとしては規模を選びます。設定ファイル代わり、ローカルキャッシュ、分析用中間データの置き場として極めて有用です。</dd>
+</dl>
+</div>
+
+<div class="tool cat-db">
+<h4>Firebird <span class="badge b-lic">IPL / IDPL</span> <span class="grade g-c">△</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://firebirdsql.org/en/downloads/" target="_blank" rel="noopener">https://firebirdsql.org/en/downloads/</a></dd>
+<dt>使い方</dt><dd>InterBase由来のRDBMS。組み込み（Embedded）とサーバの両形態で動作し、軽量・低メンテナンスが特徴。</dd>
+<dt>評価</dt><dd>国内では業務パッケージのバックエンドとして採用例があり、「既に使っている」場面で出会う製品。<strong>新規採用の積極的な理由は乏しく</strong>、PostgreSQLで代替できるケースがほとんどです。既存システムの保守要員向けの知識として押さえておく位置づけ。</dd>
+</dl>
+</div>
+
+<h3 id="p2-2">2-2 NoSQL・分析DB</h3>
+
+<div class="tool cat-db">
+<h4>Valkey <span class="badge b-lic">BSD-3-Clause</span><span class="badge b-ok">Linux Foundation</span> <span class="grade g-a">◎</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://valkey.io/download/" target="_blank" rel="noopener">https://valkey.io/download/</a></dd>
+<dt>使い方</dt><dd>Redis 7.2.4からのフォークで、コマンド・プロトコル・クライアントライブラリに互換性があります。既存のRedisクライアントからそのまま接続可能。マルチスレッドI/O、メモリ使用量削減、デュアルチャネルレプリケーションなど独自改善が入っています。</dd>
+<dt>評価</dt><dd>Redisのライセンス変更（2024-03）を受けてLinux Foundation傘下で発足し、<strong>AWS・Google・Oracle・Ericsson・Snapが支援</strong>。多くのLinuxディストリビューションが既定のRedis互換パッケージをValkeyに切り替えています。<strong>ライセンス面の懸念がなく、後継としての地位が確立した</strong>ため、キャッシュ／セッションストアの新規採用ではValkeyが第一候補です。既存Redisからの移行は概ね無停止に近い形で可能ですが、Redis Stack系の拡張モジュール（検索・JSON等）を使っている場合は互換性を個別確認してください。</dd>
+</dl>
+</div>
+
+<div class="tool cat-db">
+<h4>Redis <span class="badge b-lic">RSALv2 / SSPLv1 / AGPLv3 の三択</span> <span class="grade g-c">△</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://redis.io/download/" target="_blank" rel="noopener">https://redis.io/download/</a> ／ <a href="https://github.com/redis/redis/releases" target="_blank" rel="noopener">https://github.com/redis/redis/releases</a></dd>
+<dt>使い方</dt><dd>インメモリのKey-Valueストア。キャッシュ、セッション、ランキング、Pub/Sub、ジョブキューに使用。永続化はRDBスナップショットとAOFの併用が基本で、冗長化はSentinel（フェイルオーバー）かCluster（シャーディング）。</dd>
+<dt>評価</dt><dd>2024-03のライセンス変更で一度OSSから外れ、<strong>2025-05のRedis 8でAGPLv3が追加されOSIライセンスに復帰</strong>しました。機能面（ベクトル検索、JSON、時系列などのモジュールが本体に統合）では本家が先行しています。ただしAGPLを避けたい企業や、既にValkeyへ移行したディストリビューションを使う場合は選定が分かれます。<strong>「機能重視ならRedis、ライセンスと中立性重視ならValkey」</strong>という整理になります。</dd>
+</dl>
+</div>
+
+<div class="tool cat-db">
+<h4>MongoDB Community Server <span class="badge b-danger">SSPLv1（OSSではない）</span> <span class="grade g-c">△</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://www.mongodb.com/try/download/community" target="_blank" rel="noopener">https://www.mongodb.com/try/download/community</a></dd>
+<dt>使い方</dt><dd>ドキュメント指向DB。スキーマレスでJSON（BSON）を格納し、レプリカセットで冗長化、シャーディングで水平分散します。管理GUIはMongoDB Compass（無償）。</dd>
+<dt>評価</dt><dd>ドキュメントDBの代表格で機能・情報とも豊富ですが、<strong>SSPLはOSI非承認であり「OSS」ではありません</strong>。自社サービスとして外部にDBaaS提供しない限り実害は出にくいものの、調達規程上のOSS要件を満たさない点は明確に伝えるべきです。代替を求めるなら、PostgreSQLのJSONB型で要件を満たせるかを先に検証するのが実務的です（多くの業務要件はJSONBで足ります）。</dd>
+</dl>
+</div>
+
+<div class="tool cat-db">
+<h4>Apache Cassandra <span class="badge b-lic">Apache-2.0</span><span class="badge b-ok">ASF</span> <span class="grade g-b">○</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://cassandra.apache.org/_/download.html" target="_blank" rel="noopener">https://cassandra.apache.org/_/download.html</a></dd>
+<dt>使い方</dt><dd>マスタレスの分散DB。全ノードが対等で、レプリケーションファクタと整合性レベル（ONE/QUORUM/ALL）を指定して可用性と整合性のバランスを取ります。CQL（SQLライク）でアクセスし、<strong>クエリパターンを先に決めてテーブル設計する</strong>のが鉄則。</dd>
+<dt>評価</dt><dd>書き込みスループットと地理分散に極めて強く、大規模サービスでの実績が豊富。一方で<strong>RDBMSの感覚で設計すると必ず失敗します</strong>（JOINなし、集計不得手、二次インデックスは限定的）。要件が「時系列の大量書き込み」「マルチリージョン可用性」に明確に合致する場合のみ選ぶべき製品で、汎用DBとしては選定対象になりません。</dd>
+</dl>
+</div>
+
+<div class="tool cat-db">
+<h4>ClickHouse <span class="badge b-lic">Apache-2.0</span> <span class="grade g-a">◎</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://clickhouse.com/docs/install" target="_blank" rel="noopener">https://clickhouse.com/docs/install</a></dd>
+<dt>使い方</dt><dd>列指向の分析DB。<code>curl https://clickhouse.com/ | sh</code> で単一バイナリが入り、すぐSQLを試せます。MergeTreeエンジンでテーブルを作り、パーティションキーとソートキー（ORDER BY）を適切に設計するのが性能の9割を決めます。CSV/Parquet/S3/Kafkaからの取り込みが標準機能。</dd>
+<dt>評価</dt><dd><strong>集計クエリの速度は突出しており、DWH／ログ分析の自前構築における第一候補</strong>。Apache-2.0の純粋なOSSで、シングルノードでも数億〜数十億行を実用的な速度で扱えます。頻繁な更新・削除やトランザクション処理には向きません（追記型が前提）。BIツール（Superset、Metabase、Grafana）との接続も整備されており、「基幹DBのレプリカを集計用に流し込んで分析する」構成が現実的です。</dd>
+</dl>
+</div>
+
+<div class="tool cat-db">
+<h4>DuckDB <span class="badge b-lic">MIT</span> <span class="grade g-a">◎</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://duckdb.org/docs/installation/" target="_blank" rel="noopener">https://duckdb.org/docs/installation/</a></dd>
+<dt>使い方</dt><dd>「分析版SQLite」と呼ばれる組み込み列指向DB。サーバ不要で、CSV・Parquet・JSON・Excel・S3上のファイルを<strong>そのままSQLで直接クエリ</strong>できます（<code>SELECT * FROM 'data/*.parquet' WHERE ...</code>）。Python／R／CLI／WASM（ブラウザ）で動作し、PostgreSQLやMySQLに直接接続して取り込むことも可能。</dd>
+<dt>評価</dt><dd><strong>ここ数年で最も「実務の景色を変えた」OSSの1つ</strong>。数GB〜数十GBのCSV/Parquetを、DWHを建てずにノートPCで集計できます。Excelの限界（約104万行）を超えたデータの前処理、BI用の中間集計、データ検証に極めて有効。MITライセンスで組み込みも自由。制約は「単一プロセスの分析用途」であること（同時書き込みの共有DBには向かない）。BIツールのバックエンドとして使う場合は、参照専用の運用設計が必要です。</dd>
+</dl>
+</div>
+
+<div class="tool cat-db">
+<h4>Neo4j Community Edition <span class="badge b-lic">GPLv3</span> <span class="grade g-c">△</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://neo4j.com/deployment-center/" target="_blank" rel="noopener">https://neo4j.com/deployment-center/</a></dd>
+<dt>使い方</dt><dd>グラフDB。Cypherクエリ言語でノードとリレーションを扱い、権限の継承関係、組織構造、部品構成（BOM）、影響範囲分析など「つながり」を辿る処理に適します。</dd>
+<dt>評価</dt><dd>グラフDBの代表格ですが、<strong>Community Editionは単一インスタンス限定でクラスタ・ロールベース権限・オンラインバックアップが使えません</strong>。業務の中核に据えるなら有償版が前提になります。用途が明確（推薦、不正検知、構成の依存関係分析）な場合の検証用としては優秀です。</dd>
+</dl>
+</div>
+
+<h3 id="p2-3">2-3 管理GUI・クライアント</h3>
+
+<div class="tool cat-db">
+<h4>DBeaver Community Edition <span class="badge b-lic">Apache-2.0</span> <span class="grade g-a">◎</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://dbeaver.io/download/" target="_blank" rel="noopener">https://dbeaver.io/download/</a></dd>
+<dt>使い方</dt><dd>Java（Eclipse）ベースのマルチDBクライアント。PostgreSQL・MySQL・MariaDB・SQL Server・Oracle・SQLite・DuckDB・ClickHouseなどJDBCで繋がるほぼ全てに対応。接続時に必要なJDBCドライバを自動ダウンロードします。ER図の自動生成、データのインポート／エクスポート（CSV・Excel）、テーブル間のデータ比較、SQLの実行計画表示が標準搭載。</dd>
+<dt>評価</dt><dd><strong>Azure Data Studio提供終了（2026-02-28）後の無償DB管理GUIの本命</strong>。Apache-2.0で商用利用も自由、1つのツールで全DBを扱えるため教育コストが下がります。落とし穴は、(1) JDBCドライバの自動ダウンロードが閉域環境では失敗するため、オフライン環境ではドライバの手動配置が必要、(2) 一部の高度機能（NoSQL接続の一部、永続的クエリ管理など）は有償のPRO版、(3) Javaベースゆえメモリ消費がやや大きい点です。</dd>
+</dl>
+</div>
+
+<div class="tool cat-db">
+<h4>pgAdmin 4 <span class="badge b-lic">PostgreSQL License</span> <span class="grade g-a">◎</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://www.pgadmin.org/download/" target="_blank" rel="noopener">https://www.pgadmin.org/download/</a></dd>
+<dt>使い方</dt><dd>PostgreSQL公式の管理ツール。デスクトップアプリ版とWebサーバ版（複数人で共有）の両方で動作します。テーブル・ロール・拡張機能のGUI管理、クエリツール、<strong>サーバのアクティビティ監視（実行中クエリ・ロック待ち）</strong>、バックアップ／リストアのGUI実行に対応。</dd>
+<dt>評価</dt><dd>PostgreSQL専用としては最も機能が深く、<strong>DBA的な運用操作（ロール権限、VACUUM、統計情報、ロック確認）をGUIで完結できる</strong>のが強み。汎用性ではDBeaverに劣るため、「開発者はDBeaver、DB管理者はpgAdmin」という併用が実務的です。Web版はセッション管理とアクセス制御の設計が必要になります。</dd>
+</dl>
+</div>
+
+<div class="tool cat-db">
+<h4>phpMyAdmin / Adminer <span class="badge b-lic">GPLv2 / Apache-2.0(GPLv2選択可)</span> <span class="grade g-b">○</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://www.phpmyadmin.net/downloads/" target="_blank" rel="noopener">https://www.phpmyadmin.net/downloads/</a> ／ <a href="https://www.adminer.org/en/" target="_blank" rel="noopener">https://www.adminer.org/en/</a></dd>
+<dt>使い方</dt><dd>いずれもPHPで動くWeb版DB管理ツール。phpMyAdminはMySQL/MariaDB専用で機能が豊富、<strong>AdminerはPHPファイル1つだけ</strong>で動きPostgreSQL・SQLite・SQL Server等にも対応します。</dd>
+<dt>評価</dt><dd>レンタルサーバや既存Web環境での定番。手軽さは随一ですが、<strong>インターネットに露出させると攻撃対象になる</strong>のが最大のリスクです（両ツールとも過去に脆弱性報告あり）。業務利用では、IP制限・BASIC認証・VPN内限定のいずれかを必須とし、不要になったら削除する運用を徹底してください。</dd>
+</dl>
+</div>
+
+<div class="tool cat-db">
+<h4>HeidiSQL <span class="badge b-lic">GPLv2</span> <span class="grade g-b">○</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://www.heidisql.com/download.php" target="_blank" rel="noopener">https://www.heidisql.com/download.php</a></dd>
+<dt>使い方</dt><dd>Windowsネイティブの軽量クライアント。MySQL/MariaDB・PostgreSQL・SQL Server・SQLiteに対応し、ポータブル版（インストール不要）があります。グリッド上での直接編集、SSHトンネル接続、データエクスポートが快適。</dd>
+<dt>評価</dt><dd><strong>起動が速く軽い</strong>のが最大の利点で、Windows端末で日常的にデータを覗く用途ではDBeaverより快適です。ポータブル版はインストール権限のない端末でも使えます。高度なDBA機能やER図はないため、DBeaver／pgAdminとの併用が前提。</dd>
+</dl>
+</div>
+
+<div class="tool cat-db">
+<h4>MySQL Workbench <span class="badge b-lic">GPLv2</span> <span class="grade g-b">○</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://dev.mysql.com/downloads/workbench/" target="_blank" rel="noopener">https://dev.mysql.com/downloads/workbench/</a></dd>
+<dt>使い方</dt><dd>Oracle公式のMySQL用GUI。SQL開発、<strong>ER図によるデータモデリングとDDLの順方向／逆方向エンジニアリング</strong>、サーバ管理（ユーザー、バックアップ、性能ダッシュボード）を1つで提供します。</dd>
+<dt>評価</dt><dd>MySQLのデータモデリングでは定番。設計書としてのER図を維持する用途に向きます。MySQL専用で、動作が重い・特定バージョンで不安定という声が根強い点は留意。日常のクエリ実行はDBeaverやHeidiSQL、モデリングはWorkbenchという使い分けが一般的です。</dd>
+</dl>
+</div>
+
+<div class="tool cat-db">
+<h4>Beekeeper Studio Community / DbGate <span class="badge b-lic">GPLv3 / GPLv3</span> <span class="grade g-b">○</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://www.beekeeperstudio.io/get" target="_blank" rel="noopener">https://www.beekeeperstudio.io/get</a> ／ <a href="https://dbgate.org/" target="_blank" rel="noopener">https://dbgate.org/</a></dd>
+<dt>使い方</dt><dd>どちらもElectron製のモダンなクライアント。Beekeeperはシンプルで美しいUIが特徴、DbGateはWeb版としてもセルフホストでき、ブラウザから複数人で使えます。</dd>
+<dt>評価</dt><dd><strong>「SQLを書く開発者にとっての使い勝手」ではDBeaverより好まれることがある</strong>軽量系。Beekeeper Communityは機能が絞られ（一部機能は有償のUltimate）、DbGateはWebホスティングできる点が独自価値です。管理者向けの深い機能はないため、用途を限定して導入するのが妥当。</dd>
+</dl>
+</div>
+
+<h3 id="p2-4">2-4 DB運用ツール（冗長化・バックアップ・変更管理）</h3>
+
+<div class="tool cat-db">
+<h4>pgBackRest <span class="badge b-lic">MIT</span> <span class="grade g-a">◎</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://pgbackrest.org/" target="_blank" rel="noopener">https://pgbackrest.org/</a></dd>
+<dt>使い方</dt><dd>PostgreSQL専用のバックアップ／リストアツール。<code>pgbackrest --stanza=main backup</code> でフル／差分／増分バックアップを取得し、並列圧縮・暗号化・S3/Azure/GCSへの直接保管に対応。<code>--type=time --target="2026-09-01 10:00:00"</code> でPITR（特定時点復旧）が可能です。</dd>
+<dt>評価</dt><dd><strong>PostgreSQLの本番運用ではほぼ必須</strong>と言ってよい完成度。<code>pg_dump</code>は論理バックアップであり大規模DBの復旧時間要件を満たせないため、物理バックアップ＋WALによるPITRを組むのが定石です。設定が明快でリストア手順も単純。導入時は「復旧のリハーサルを必ず実施する」こと。バックアップは取れていても復旧できない事例が最も多い失敗です。</dd>
+</dl>
+</div>
+
+<div class="tool cat-db">
+<h4>Barman <span class="badge b-lic">GPLv3</span> <span class="grade g-b">○</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://pgbarman.org/" target="_blank" rel="noopener">https://pgbarman.org/</a></dd>
+<dt>使い方</dt><dd>EDB（EnterpriseDB）が開発するPostgreSQLバックアップ管理ツール。専用のバックアップサーバから複数のPostgreSQLをまとめて管理し、<code>barman backup all</code>／<code>barman recover</code>で運用します。</dd>
+<dt>評価</dt><dd>pgBackRestと双璧。<strong>「複数DBサーバを1台のバックアップサーバで集中管理する」設計思想</strong>が明確で、台数が多い環境では管理が楽になります。機能・性能の細部は好みの範囲で、国内事例・情報量ではpgBackRestがやや優勢。どちらか一方を社内標準に決めて統一するのが重要です。</dd>
+</dl>
+</div>
+
+<div class="tool cat-db">
+<h4>Patroni <span class="badge b-lic">MIT</span> <span class="grade g-a">◎</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://github.com/patroni/patroni" target="_blank" rel="noopener">https://github.com/patroni/patroni</a></dd>
+<dt>使い方</dt><dd>PostgreSQLの自動フェイルオーバー基盤。etcd／Consul／ZooKeeperを分散合意ストアとして使い、リーダー選出とレプリカ昇格を自動化します。接続先の切り替えはHAProxyやpgBouncerと組み合わせるのが定番構成。Kubernetes上ではPatroniベースのOperator（CloudNativePG等）が広く使われています。</dd>
+<dt>評価</dt><dd><strong>PostgreSQLのHA構成では事実上の標準</strong>。商用DBのクラスタ機能に相当する部分を無償で賄えますが、<strong>分散合意ストア（etcd）の運用が新たに増える</strong>ことを見落とさないでください。3ノード以上のetcdクラスタの維持、スプリットブレイン対策、フェイルオーバー試験が必須です。ここを軽視すると「HAを入れたせいで落ちる」典型的な失敗になります。</dd>
+</dl>
+</div>
+
+<div class="tool cat-db">
+<h4>pgpool-II <span class="badge b-lic">BSD系（独自）</span><span class="badge b-ok">国産</span> <span class="grade g-b">○</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://www.pgpool.net/mediawiki/index.php/Downloads" target="_blank" rel="noopener">https://www.pgpool.net/mediawiki/index.php/Downloads</a></dd>
+<dt>使い方</dt><dd>PostgreSQLの前段に置くミドルウェアで、コネクションプーリング・負荷分散（参照クエリをレプリカへ振り分け）・自動フェイルオーバー・クエリキャッシュを提供します。2026-06に 4.7.2 等がリリース済み。</dd>
+<dt>評価</dt><dd>SRA OSSを中心に<strong>日本で開発が進められてきた経緯があり、日本語ドキュメントと商用サポートが充実</strong>しています。「アプリを改修せずに参照分散したい」という要件に応えられるのが独自価値。一方、多機能ゆえに構成が複雑になりやすく、pgpool自体が単一障害点にならない設計（watchdogによる冗長化）が必要です。単純な接続プールだけならPgBouncerの方が軽量で確実です。</dd>
+</dl>
+</div>
+
+<div class="tool cat-db">
+<h4>PgBouncer / ProxySQL <span class="badge b-lic">ISC / GPLv3</span> <span class="grade g-b">○</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://www.pgbouncer.org/downloads/" target="_blank" rel="noopener">https://www.pgbouncer.org/downloads/</a> ／ <a href="https://proxysql.com/documentation/installing-proxysql/" target="_blank" rel="noopener">https://proxysql.com/documentation/installing-proxysql/</a></dd>
+<dt>使い方</dt><dd>PgBouncerはPostgreSQL用の軽量コネクションプーラ（transaction poolingモードが定番）。ProxySQLはMySQL用のプロキシで、クエリルーティング・読み書き分離・クエリキャッシュ・オンラインでのルール変更に対応します。</dd>
+<dt>評価</dt><dd>アプリ側で接続数が膨らむ構成（PHP・サーバレス・多数のワーカー）では<strong>DB本体のチューニングより効果が大きい</strong>ことが多い部品です。PgBouncerはtransaction poolingにするとセッション単位の機能（一時テーブル、prepared statementの一部）が使えなくなるため、アプリ側の実装確認が必要です。</dd>
+</dl>
+</div>
+
+<div class="tool cat-db">
+<h4>Percona XtraBackup / Percona Monitoring and Management <span class="badge b-lic">GPLv2 / AGPLv3</span> <span class="grade g-b">○</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://www.percona.com/software/mysql-database/percona-xtrabackup" target="_blank" rel="noopener">https://www.percona.com/software/mysql-database/percona-xtrabackup</a> ／ <a href="https://www.percona.com/software/database-tools/percona-monitoring-and-management" target="_blank" rel="noopener">https://www.percona.com/software/database-tools/percona-monitoring-and-management</a></dd>
+<dt>使い方</dt><dd>XtraBackupはMySQL/MariaDBの<strong>オンライン物理バックアップ</strong>（無停止でInnoDBを取得し、バイナリログと組み合わせてPITR）。PMMはPrometheus＋Grafanaベースの<strong>DB専用監視基盤</strong>で、DockerコンテナとエージェントでMySQL/PostgreSQL/MongoDBのクエリ分析（Query Analytics）まで可視化します。</dd>
+<dt>評価</dt><dd>いずれもMySQL系運用の定番。<strong>PMMは「遅いSQLを誰でも特定できる」状態を無償で作れる</strong>点で費用対効果が高く、DBAが不在の組織ほど価値があります。XtraBackupはMySQLのバージョンごとに対応版が分かれるため、DB本体との版数対応表を必ず確認してください（非対応版で取得すると復旧できません）。</dd>
+</dl>
+</div>
+
+<div class="tool cat-db">
+<h4>Flyway Community / Liquibase Open Source <span class="badge b-lic">Apache-2.0 / Apache-2.0</span> <span class="grade g-a">◎</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://www.red-gate.com/products/flyway/community/" target="_blank" rel="noopener">https://www.red-gate.com/products/flyway/community/</a> ／ <a href="https://www.liquibase.com/download" target="_blank" rel="noopener">https://www.liquibase.com/download</a></dd>
+<dt>使い方</dt><dd>DBスキーマ変更のバージョン管理ツール。Flywayは<code>V1__create_table.sql</code>のような連番SQLファイルを順に適用し、適用履歴を管理テーブルに記録します。Liquibaseはchangelog（XML/YAML/JSON/SQL）で変更を宣言し、ロールバック定義も持てるのが特徴。どちらもCI/CDに組み込んで、アプリのデプロイと同時にDBを更新する運用が定番です。</dd>
+<dt>評価</dt><dd><strong>「本番DBへのDDLを手作業でやらない」体制を作るための必須部品</strong>。適用漏れ・環境差異・切り戻し不能といった典型的な事故を構造的に防げます。無償版で基本機能は十分。Flywayはシンプルで学習コストが低く、Liquibaseはロールバックと差分生成が強い、という使い分け。注意点は、<strong>どちらも「既存の手運用DB」に後から導入する際のベースライン設定</strong>で、現行スキーマを基準点として登録する手順を最初に正しく行う必要があります。</dd>
+</dl>
+</div>
+
+<div class="tool cat-db">
+<h4>pgaudit <span class="badge b-lic">PostgreSQL License</span> <span class="grade g-b">○</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://www.pgaudit.org/" target="_blank" rel="noopener">https://www.pgaudit.org/</a></dd>
+<dt>使い方</dt><dd>PostgreSQLの拡張機能として導入し、<code>shared_preload_libraries</code>に登録。セッション単位／オブジェクト単位で、READ・WRITE・DDL・ROLE等の操作を監査ログへ出力します。PostgreSQLのメジャーバージョンごとに対応ブランチが分かれています。</dd>
+<dt>評価</dt><dd><strong>内部統制・監査対応でDB操作ログを求められた際の標準解</strong>。商用DBの監査機能に相当する部分を無償で満たせます。出力先はPostgreSQLのログであるため、ログの改ざん防止・長期保管・検索性は別途（ログ基盤側で）設計が必要です。全操作をログ出力すると性能とログ量が跳ねるため、対象を絞る設計が前提になります。</dd>
+</dl>
+</div>
+</section>
+
+
+<section id="p3">
+<h2>第3部 ソースコード管理</h2>
+<p>「バージョン管理システム（VCS）」「ホスティング（フォージ）」「CI/CD」「品質・セキュリティ検査」「成果物リポジトリ」の5層で構成します。VCS自体はGitで決着がついているため、実際の選定作業は<strong>ホスティングをどれにするか、そこに何を組み合わせるか</strong>が中心になります。</p>
+
+<h3 id="p3-1">3-1 バージョン管理システム</h3>
+
+<div class="tool cat-scm">
+<h4>Git <span class="badge b-lic">GPLv2</span> <span class="grade g-a">◎</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://git-scm.com/downloads" target="_blank" rel="noopener">https://git-scm.com/downloads</a></dd>
+<dt>使い方</dt><dd>分散型バージョン管理の標準。Windowsは Git for Windows（Git Bash同梱）。業務では<code>clone</code>→<code>branch</code>→<code>commit</code>→<code>push</code>→プルリクエスト、という流れを組織のブランチ戦略（GitHub Flow／Git Flow／trunk-based）に沿って運用します。<code>.gitignore</code>の整備と、<strong>認証情報・個人情報を絶対にコミットしない</strong>運用ルール（gitleaks等での事前検査）が実務上の要点です。</dd>
+<dt>評価</dt><dd>議論の余地なく標準。<strong>「ソースコード管理＝Git」で確定しており、他を選ぶ合理的理由はほぼありません</strong>。注意点は運用面に集約されます。(1) バイナリ・大容量ファイルは苦手（Git LFSを併用）、(2) 一度コミットした機密情報は履歴から完全には消えにくい、(3) 組織にブランチ戦略を教育しないと運用が破綻する。特に (3) は、ツールではなくルールの問題として最初に決めるべきことです。</dd>
+</dl>
+</div>
+
+<div class="tool cat-scm">
+<h4>Git LFS <span class="badge b-lic">MIT</span> <span class="grade g-b">○</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://git-lfs.com/" target="_blank" rel="noopener">https://git-lfs.com/</a></dd>
+<dt>使い方</dt><dd>大容量ファイル（画像、CAD、動画、実行ファイル）を別ストレージに逃がし、Gitには参照ポインタだけを置く拡張。<code>git lfs track "*.psd"</code> のようにパターンを指定します。GitLab・Gitea・Forgejoいずれもサーバ側で対応済み。</dd>
+<dt>評価</dt><dd>設計図面やアセットを扱う部門では<strong>導入必須</strong>。入れずに数GBのバイナリをコミットすると、cloneが数十分かかるリポジトリが出来上がります。ただし後からの導入は履歴の書き換えが必要で高コストのため、<strong>リポジトリ作成時に方針を決めておく</strong>ことが重要です。</dd>
+</dl>
+</div>
+
+<div class="tool cat-scm">
+<h4>Apache Subversion（SVN） <span class="badge b-lic">Apache-2.0</span> <span class="grade g-c">△</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://subversion.apache.org/download.cgi" target="_blank" rel="noopener">https://subversion.apache.org/download.cgi</a></dd>
+<dt>使い方</dt><dd>集中型バージョン管理。サーバに<code>svnadmin create</code>でリポジトリを作り、Apache HTTPD（mod_dav_svn）経由で公開。Windowsクライアントは TortoiseSVN が定番で、エクスプローラ統合でエンジニア以外にも扱いやすいのが特徴です。</dd>
+<dt>評価</dt><dd>新規採用はGitに譲るべきですが、<strong>「ファイル単位のロック（排他編集）」「巨大バイナリ」「サブディレクトリ単位のチェックアウトと権限設定」が必要な領域では今も合理性があります</strong>（設計図面、ドキュメント管理など）。国内の製造業・SIerの既存資産としても現役です。Gitへ移行するなら<code>git svn</code>や svn2git で履歴を引き継げますが、権限モデルの差異（SVNはパス単位、Gitはリポジトリ単位）が移行設計の最大の論点になります。</dd>
+</dl>
+</div>
+
+<div class="tool cat-scm">
+<h4>Mercurial <span class="badge b-lic">GPLv2+</span> <span class="grade g-c">△</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://www.mercurial-scm.org/downloads" target="_blank" rel="noopener">https://www.mercurial-scm.org/downloads</a></dd>
+<dt>使い方</dt><dd>Gitと同じ分散型VCS。コマンド体系が一貫していて学習しやすく、大規模モノレポでの性能に定評があります。</dd>
+<dt>評価</dt><dd>技術的な完成度は高いものの、<strong>エコシステム（CI、ホスティング、ツール連携）がGitに集約された現在、新規採用の理由はありません</strong>。既存プロジェクトの保守で出会う可能性がある、という位置づけです。</dd>
+</dl>
+</div>
+
+<h3 id="p3-2">3-2 リポジトリホスティング（フォージ）</h3>
+
+<div class="tool cat-scm">
+<h4>GitLab Community Edition <span class="badge b-lic">MIT（CE）</span> <span class="grade g-a">◎</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://about.gitlab.com/install/" target="_blank" rel="noopener">https://about.gitlab.com/install/</a></dd>
+<dt>使い方</dt><dd>Omnibusパッケージ（deb/rpm）が最も簡単で、1台のサーバにGit・Web UI・CI/CD・コンテナレジストリ・パッケージレジストリ・課題管理・Wikiが全部入ります。<code>gitlab-ctl reconfigure</code>で設定を適用。CIは<code>.gitlab-ci.yml</code>をリポジトリに置き、別サーバにGitLab Runnerを登録して実行します。バックアップは<code>gitlab-backup create</code>＋設定ファイル・秘密鍵の退避がセット。</dd>
+<dt>評価</dt><dd><strong>オンプレで「開発に必要なものを1つで揃える」なら最有力</strong>。CE（MIT）でもGit管理・マージリクエスト・CI/CD・レジストリ・課題管理まで揃い、多くの企業の要件を満たします。ただし注意点が3つ。(1) <strong>リソース消費が大きい</strong>（実用的には4コア／8GB以上、利用者が増えるとさらに必要）。(2) 更新が月次で速く、メジャーアップグレードはバージョンを飛ばせない（アップグレードパスの確認が必須）。(3) 監査ログの詳細、承認ルールの高度化、SAML SSOの一部などはEE（有償）機能で、CEとEEの機能差表を事前に確認しないと「後から有償でないと要件を満たせない」ことが判明します。</dd>
+</dl>
+</div>
+
+<div class="tool cat-scm">
+<h4>Forgejo <span class="badge b-lic">GPLv3-or-later</span><span class="badge b-ok">コミュニティ所有</span> <span class="grade g-b">○</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://forgejo.org/download/" target="_blank" rel="noopener">https://forgejo.org/download/</a></dd>
+<dt>使い方</dt><dd>Go製の単一バイナリ（またはDockerイメージ）。SQLite／PostgreSQL／MySQLをバックエンドに選べ、512MB程度のメモリでも動きます。Forgejo Actions（GitHub Actions互換の記法）でCIも実行可能。</dd>
+<dt>評価</dt><dd>Giteaからのフォークで、<strong>Codeberg e.V.（非営利団体）がコミュニティ所有として運営</strong>。v9.0（2024-10）でMITからGPLv3-or-laterへ変更されました。これは「コードが商用管理下へ再取り込みされること」を防ぐ意図の措置です。<strong>軽量・低リソースでGitホスティングを立てたい場合の最良解</strong>で、拠点や部門単位のサーバ、小規模チームに最適。GitLabのような統合機能（高度なCI、パッケージ管理の網羅性）はないため、規模が大きい組織の全社基盤としては機能不足になる可能性があります。</dd>
+</dl>
+</div>
+
+<div class="tool cat-scm">
+<h4>Gitea <span class="badge b-lic">MIT</span> <span class="grade g-b">○</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://docs.gitea.com/installation/install-from-binary" target="_blank" rel="noopener">https://docs.gitea.com/installation/install-from-binary</a></dd>
+<dt>使い方</dt><dd>Forgejoとほぼ同じ導入手順（元は同一コードベース）。Gitea Actions、パッケージレジストリ、LFS、LDAP/OAuth連携を備えます。</dd>
+<dt>評価</dt><dd>MITライセンスのままで、営利企業（Gitea Ltd.）が開発を主導し有償のEnterprise版も提供。<strong>商用サポートを受けられる選択肢が欲しいならGitea、ガバナンスの独立性を重視するならForgejo</strong>という選び分けになります。両者はもはやドロップイン互換ではないため、<strong>どちらかを選んだら片道切符</strong>と考えて決定してください。</dd>
+</dl>
+</div>
+
+<div class="tool cat-scm">
+<h4>OneDev <span class="badge b-lic">MIT</span> <span class="grade g-c">△</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://onedev.io/" target="_blank" rel="noopener">https://onedev.io/</a></dd>
+<dt>使い方</dt><dd>Java製のオールインワン開発プラットフォーム。Gitホスティング＋CI/CD＋課題管理＋コードサーチ＋静的解析を単体で提供し、設定が軽いのが特徴です。</dd>
+<dt>評価</dt><dd>GitLabほど重くなく、Giteaより機能が広いという中間ポジション。<strong>コード検索とビルド定義の扱いやすさに定評</strong>がありますが、国内利用事例と日本語情報が少なく、社内標準にする場合は情報収集を自力で行う覚悟が必要です。</dd>
+</dl>
+</div>
+
+<div class="tool cat-scm">
+<h4>Gerrit Code Review <span class="badge b-lic">Apache-2.0</span> <span class="grade g-c">△</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://www.gerritcodereview.com/" target="_blank" rel="noopener">https://www.gerritcodereview.com/</a></dd>
+<dt>使い方</dt><dd>コミット単位（Change-Id）でレビューする専用システム。<code>git push origin HEAD:refs/for/master</code> でレビューに出し、承認（+2）が付くとマージされます。Android・Chromium・多くのOSSプロジェクトで採用。</dd>
+<dt>評価</dt><dd><strong>「1コミット＝1レビュー」を強制でき、変更の品質ゲートを厳格に運用できる</strong>のが唯一無二の価値。車載・組込みなど品質管理が厳しい領域で採用実績があります。一方でGitHub型のプルリクエストに慣れた開発者には学習コストが高く、一般的な業務システム開発ではGitLab/Giteaのマージリクエストで十分です。</dd>
+</dl>
+</div>
+
+<h3 id="p3-3">3-3 CI/CD・GitOps</h3>
+
+<div class="tool cat-scm">
+<h4>Jenkins <span class="badge b-lic">MIT</span> <span class="grade g-a">◎</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://www.jenkins.io/download/" target="_blank" rel="noopener">https://www.jenkins.io/download/</a></dd>
+<dt>使い方</dt><dd>WARまたはパッケージ／Dockerで導入。現在は<code>Jenkinsfile</code>（Declarative Pipeline）をリポジトリに置く「Pipeline as Code」が標準で、GUIでジョブを作る旧来の方式は非推奨です。エージェント（ビルド実行ノード）を別サーバに置いてスケールさせます。LTS版は約12週ごとに更新。</dd>
+<dt>評価</dt><dd><strong>閉域網・オンプレ・特殊なビルド環境（実機接続、Windows GUI、商用コンパイラ）では今も最強</strong>。1,800以上のプラグインで何でも繋げられます。逆に弱点も明確で、(1) プラグインの互換性と脆弱性管理が運用負担、(2) 設定が属人化しやすい、(3) 「Jenkinsおじさん」化して誰も触れないジョブが残りがち。対策は<strong>Jenkinsfileでのコード化とJCasC（Configuration as Code）プラグインでの設定管理</strong>を最初から徹底することです。新規案件でGitLabやForgejoを使うなら、まず内蔵CIで足りるかを検討し、足りない部分だけJenkinsに寄せるのが健全です。</dd>
+</dl>
+</div>
+
+<div class="tool cat-scm">
+<h4>GitLab CI/CD（CE内蔵） <span class="badge b-lic">MIT</span> <span class="grade g-a">◎</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://about.gitlab.com/install/" target="_blank" rel="noopener">https://about.gitlab.com/install/</a>（本体に同梱）</dd>
+<dt>使い方</dt><dd><code>.gitlab-ci.yml</code>にstage（build／test／deploy）とjobを定義し、GitLab Runner（shell／docker／kubernetes executor）で実行。マージリクエストと連動してパイプラインが走り、結果がMR画面に表示されます。承認ルール、環境ごとの変数、手動デプロイ承認（when: manual）まで標準機能。</dd>
+<dt>評価</dt><dd><strong>リポジトリとCIが一体であることの生産性は圧倒的</strong>で、自前Runnerを使えばビルド時間の従量課金もありません。CEでも実用上ほぼ困りません。落とし穴はRunnerの設計で、docker executorを使う場合の特権モード（DinD）の扱い、キャッシュ戦略、同時実行数の制御を最初に決めておかないと、ビルドが遅い・不安定という評価になりがちです。</dd>
+</dl>
+</div>
+
+<div class="tool cat-scm">
+<h4>Woodpecker CI <span class="badge b-lic">Apache-2.0</span> <span class="grade g-b">○</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://woodpecker-ci.org/docs/intro" target="_blank" rel="noopener">https://woodpecker-ci.org/docs/intro</a></dd>
+<dt>使い方</dt><dd>Droneから派生した軽量CI。Server＋Agentの2コンポーネント（いずれもGoの単一バイナリ／コンテナ）で、GitHub・GitLab・Gitea・Forgejoと連携します。パイプラインはYAMLで、各ステップがコンテナとして実行されます。</dd>
+<dt>評価</dt><dd><strong>Gitea/Forgejoと組み合わせて「軽量なCI環境」を作るのに最適</strong>。Jenkinsのような運用負担がなく、設定もシンプル。コミュニティ規模は小さいため、複雑な要件（マトリクスビルドの高度な制御、大規模な並列実行）には向きません。小〜中規模チームの標準CIとしては十分実用的です。</dd>
+</dl>
+</div>
+
+<div class="tool cat-scm">
+<h4>Argo CD <span class="badge b-lic">Apache-2.0</span><span class="badge b-ok">CNCF Graduated</span> <span class="grade g-a">◎</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://argo-cd.readthedocs.io/en/stable/getting_started/" target="_blank" rel="noopener">https://argo-cd.readthedocs.io/en/stable/getting_started/</a></dd>
+<dt>使い方</dt><dd>Kubernetes向けGitOpsツール。「Gitリポジトリのマニフェスト＝クラスタのあるべき状態」として継続的に同期し、差分（Drift）を検出・自動修復します。Application CRDで対象を定義し、Web UIで同期状態とリソースツリーを可視化。ロールバックはGitの履歴を戻すだけです。</dd>
+<dt>評価</dt><dd><strong>Kubernetesへのデプロイを統制する標準解</strong>。「誰がいつ何を本番に入れたか」がGitの履歴として残るため、内部統制・監査対応との相性が非常に良い。CNCF卒業プロジェクトで実績も十分です。注意点は、Argo CD自体の権限（クラスタ管理者権限を持つ）とGitリポジトリの保護が新たな統制ポイントになること。マニフェストへのマージ承認＝本番反映の承認、という体制設計が必要です。</dd>
+</dl>
+</div>
+
+<div class="tool cat-scm">
+<h4>Flux CD / Tekton <span class="badge b-lic">Apache-2.0</span><span class="badge b-ok">CNCF</span> <span class="grade g-b">○</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://fluxcd.io/flux/installation/" target="_blank" rel="noopener">https://fluxcd.io/flux/installation/</a> ／ <a href="https://tekton.dev/docs/installation/" target="_blank" rel="noopener">https://tekton.dev/docs/installation/</a></dd>
+<dt>使い方</dt><dd>FluxはArgo CDと同系のGitOpsツールで、UIを持たずコントローラ群として動作（CLI＋マニフェスト中心）。TektonはKubernetes上でCIパイプラインをCRDとして定義・実行する基盤です。</dd>
+<dt>評価</dt><dd>FluxはGitOpsを<strong>完全にコード／マニフェストで管理したいチーム</strong>に向き、UIが必要ならArgo CDが優位。TektonはCIをKubernetesネイティブに寄せられますが、記述量が多く学習コストが高いため、GitLab CIやGitHub Actionsで足りるなら無理に採用する理由はありません。</dd>
+</dl>
+</div>
+
+<h3 id="p3-4">3-4 コード品質・セキュリティ</h3>
+
+<div class="tool cat-scm">
+<h4>SonarQube Community Build <span class="badge b-lic">LGPLv3</span> <span class="grade g-a">◎</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://www.sonarsource.com/products/sonarqube/downloads/" target="_blank" rel="noopener">https://www.sonarsource.com/products/sonarqube/downloads/</a></dd>
+<dt>使い方</dt><dd>サーバ（Java＋PostgreSQL、Dockerイメージあり）を立て、CIからScanner（<code>sonar-scanner</code>、Maven/Gradleプラグイン）で解析結果を送ります。バグ・脆弱性・コードスメル・重複・カバレッジをダッシュボードで可視化し、<strong>Quality Gate</strong>（新規コードのカバレッジ○%以上、重大な問題ゼロ等）を満たさないビルドを失敗させる運用が定番です。</dd>
+<dt>評価</dt><dd>静的解析の事実上の標準。<strong>「新規コードだけを厳格に評価する（Clean as You Code）」という考え方</strong>が現実的で、レガシーコードの山を前にしても導入できます。注意点は3つ。(1) 2024年末に「Community Edition」から <strong>Community Build</strong> へ改称され、商用版は年次のLTA（2026 Release 1が2026-01にリリース）という体系。(2) <strong>Community Buildは対応言語が限られ、C/C++・C#・PL/SQL・Swift等の一部やブランチ解析・プルリクエスト装飾は有償版</strong>です。導入前に対象言語の可否を必ず確認してください。(3) 解析サーバのDB肥大化とメモリ設定に注意。</dd>
+</dl>
+</div>
+
+<div class="tool cat-scm">
+<h4>Semgrep Community Edition / Opengrep <span class="badge b-lic">LGPL-2.1（本体）／ルールは別条件</span> <span class="grade g-c">△</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://semgrep.dev/docs/getting-started/quickstart" target="_blank" rel="noopener">https://semgrep.dev/docs/getting-started/quickstart</a> ／ <a href="https://www.opengrep.dev/" target="_blank" rel="noopener">https://www.opengrep.dev/</a></dd>
+<dt>使い方</dt><dd>構文木ベースのパターンマッチで脆弱性や規約違反を検出するSAST。<code>semgrep --config=auto .</code> で標準ルールセットを適用。ルールはYAMLで自社固有の禁止パターン（社内APIの誤用、危険な関数の使用）も簡単に書けます。CIに組み込んで差分のみ検査するのが実用的。</dd>
+<dt>評価</dt><dd>ルールを自作しやすく、<strong>「社内コーディング規約の自動チェック」まで担える</strong>のが強み。ただし2024-12にOSS版がCommunity Editionへ改称され、<strong>Semgrep社がメンテするルールが独自ライセンス（内部利用・非競合に限定）になった</strong>点に注意が必要です。これを受けてEndor Labsら10社超が <strong>Opengrep</strong> をフォークしました。自社内利用なら実務上の支障は小さいものの、ツールに組み込んで顧客提供する場合はライセンス確認が必須です。</dd>
+</dl>
+</div>
+
+<div class="tool cat-scm">
+<h4>Trivy（SCA／IaC／シークレット検査） <span class="badge b-lic">Apache-2.0</span> <span class="grade g-a">◎</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://trivy.dev/" target="_blank" rel="noopener">https://trivy.dev/</a></dd>
+<dt>使い方</dt><dd>1-5にも記載。ソースコード管理の文脈では、CIで<code>trivy fs --scanners vuln,secret,misconfig .</code> を実行し、依存ライブラリの脆弱性・ハードコードされた認証情報・Terraform/Kubernetesの設定ミスを一括検出します。</dd>
+<dt>評価</dt><dd>単一ツールで守備範囲が広く、<strong>「まず1つだけセキュリティ検査を入れるならこれ」</strong>と言える費用対効果。CIへの組み込みが容易で誤検知も比較的少ない。ライセンスはApache-2.0で商用制約なし。</dd>
+</dl>
+</div>
+
+<div class="tool cat-scm">
+<h4>OWASP Dependency-Check <span class="badge b-lic">Apache-2.0</span> <span class="grade g-b">○</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://owasp.org/www-project-dependency-check/" target="_blank" rel="noopener">https://owasp.org/www-project-dependency-check/</a></dd>
+<dt>使い方</dt><dd>Java／.NET／npm等の依存ライブラリを解析し、NVD（脆弱性データベース）と照合してレポート（HTML／JSON／XML）を出力。Maven／Gradle／Jenkinsプラグインが提供されています。</dd>
+<dt>評価</dt><dd>OWASP公式プロジェクトという<strong>説明のしやすさ</strong>が監査・顧客報告の場面で効きます。初回実行時にNVDの全データ取得が必要で時間がかかること、NVD APIキーの取得が推奨されることが運用上の注意点。検出精度・速度の面ではTrivyやOSV-Scannerの方が快適なため、併用または用途分担が現実的です。</dd>
+</dl>
+</div>
+
+<div class="tool cat-scm">
+<h4>Renovate <span class="badge b-lic">AGPLv3</span> <span class="grade g-a">◎</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://docs.renovatebot.com/getting-started/running/" target="_blank" rel="noopener">https://docs.renovatebot.com/getting-started/running/</a> ／ <a href="https://github.com/renovatebot/renovate/releases" target="_blank" rel="noopener">https://github.com/renovatebot/renovate/releases</a></dd>
+<dt>使い方</dt><dd>依存ライブラリの更新を自動検知し、<strong>プルリクエスト／マージリクエストを自動作成</strong>するボット。セルフホストはDockerコンテナをCIでスケジュール実行する方式が簡単です（GitLab・Gitea・Forgejo・GitHubに対応）。<code>renovate.json</code>で「パッチ更新は自動マージ、メジャーは手動」といったポリシーを定義できます。</dd>
+<dt>評価</dt><dd><strong>ライブラリ更新を「気付いたときにやる作業」から「日常的に流れてくる小さなPR」へ変える</strong>効果が大きく、脆弱性対応のリードタイムが劇的に短縮します。オンプレのGitLab/Giteaでもセルフホストで利用可能。注意点は、設定を絞らないとPRが大量に発生してレビュー疲れを起こすこと。<strong>グルーピング（関連パッケージをまとめる）とスケジュール（週1回に集約）の設定を最初に行う</strong>のが成功の鍵です。</dd>
+</dl>
+</div>
+
+<div class="tool cat-scm">
+<h4>pre-commit <span class="badge b-lic">MIT</span> <span class="grade g-b">○</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://pre-commit.com/" target="_blank" rel="noopener">https://pre-commit.com/</a></dd>
+<dt>使い方</dt><dd><code>.pre-commit-config.yaml</code>に検査を並べ、<code>pre-commit install</code>でGitフックを設定。コミット時にフォーマッタ（black／prettier）、リンタ、秘密情報検出（detect-secrets／gitleaks）が自動実行され、違反があればコミットが止まります。</dd>
+<dt>評価</dt><dd><strong>「CIで弾かれる前に手元で直る」体験</strong>を提供し、レビューの指摘を機械的な部分から解放します。特に<strong>認証情報の誤コミット防止</strong>は事故コストが甚大な領域で、導入効果が明確。ローカルフックのため強制力は弱く（<code>--no-verify</code>で回避可能）、CI側にも同じ検査を置く二重化が前提です。</dd>
+</dl>
+</div>
+
+<h3 id="p3-5">3-5 成果物リポジトリ</h3>
+
+<div class="tool cat-scm">
+<h4>Sonatype Nexus Repository Community Edition <span class="badge b-warn">無償エディション（旧OSS）</span> <span class="grade g-c">△</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://www.sonatype.com/products/nexus-community-edition-download" target="_blank" rel="noopener">https://www.sonatype.com/products/nexus-community-edition-download</a></dd>
+<dt>使い方</dt><dd>Maven／npm／NuGet／PyPI／Dockerなど多形式に対応するリポジトリマネージャ。<strong>プロキシリポジトリ</strong>（外部レジストリのキャッシュ）、<strong>ホストリポジトリ</strong>（自社成果物の格納）、<strong>グループ</strong>（複数をまとめて1URLで提供）を組み合わせて使います。閉域環境で外部依存を取り込む中継点として定番。</dd>
+<dt>評価</dt><dd>機能面では依然として有力ですが、<strong>3.77.0（2025-02）で「Nexus Repository OSS」から「Community Edition」へ移行</strong>し、無償枠の位置づけが変わりました。利用量の上限・登録要件が設定されるため、<strong>アップグレード前に自社の利用規模が無償枠に収まるかを必ず確認</strong>してください。コンテナイメージだけならHarbor、npm専用ならVerdaccioと、用途別に純OSSへ分散させる選択肢も検討に値します。</dd>
+</dl>
+</div>
+
+<div class="tool cat-scm">
+<h4>Harbor（コンテナ／Helm） <span class="badge b-lic">Apache-2.0</span> <span class="grade g-a">◎</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://goharbor.io/docs/latest/install-config/" target="_blank" rel="noopener">https://goharbor.io/docs/latest/install-config/</a></dd>
+<dt>使い方・評価</dt><dd>1-2に記載。成果物リポジトリの文脈では、<strong>コンテナイメージに限ればNexusより素直で、脆弱性スキャンとポリシー制御まで含めて無償</strong>という点が決定的です。CNCF卒業プロジェクトでライセンス変更リスクも低い。</dd>
+</dl>
+</div>
+
+<div class="tool cat-scm">
+<h4>Verdaccio <span class="badge b-lic">MIT</span> <span class="grade g-b">○</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://verdaccio.org/docs/installation" target="_blank" rel="noopener">https://verdaccio.org/docs/installation</a></dd>
+<dt>使い方</dt><dd>軽量なプライベートnpmレジストリ。<code>npm install -g verdaccio</code> で起動し、<code>npm set registry http://localhost:4873/</code> を設定するだけ。公開パッケージは自動でプロキシ＆キャッシュされ、社内パッケージは<code>npm publish</code>で格納できます。</dd>
+<dt>評価</dt><dd><strong>npm用途に限れば導入コストが最小</strong>で、閉域環境のビルド安定化（外部npmの障害・削除の影響回避）に即効性があります。多形式対応が必要ならNexusやArtifactory、コンテナならHarborと使い分けます。</dd>
+</dl>
+</div>
+</section>
+
+
+<section id="p4">
+<h2>第4部 BI・データ活用</h2>
+<p>BI領域のOSSは「ダッシュボード（見る）」「帳票（印刷・配布する）」「ETL／パイプライン（データを整える）」「分析基盤・カタログ（置き場と管理）」に分かれます。<strong>日本企業のBI要件で最も詰まるのは帳票（罫線・改ページ・印刷レイアウト）</strong>で、ここはOSSが最も弱い領域です。最初に要件がダッシュボード型か帳票型かを切り分けてください。</p>
+
+<h3 id="p4-1">4-1 BI・ダッシュボード</h3>
+
+<div class="tool cat-bi">
+<h4>Metabase（OSS版） <span class="badge b-lic">AGPLv3</span> <span class="grade g-a">◎</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://www.metabase.com/start/oss/" target="_blank" rel="noopener">https://www.metabase.com/start/oss/</a></dd>
+<dt>使い方</dt><dd>JARファイル1つ（<code>java -jar metabase.jar</code>）またはDockerで起動し、ブラウザから初期設定してDB（PostgreSQL、MySQL、SQL Server、BigQuery、ClickHouse等）を接続するだけ。<strong>SQLを書かずにGUIで集計（クエリビルダー）</strong>でき、書ける人はSQLで「ネイティブクエリ」を作ってダッシュボードに載せられます。定期メール／Slack配信、アラート（値がしきい値を超えたら通知）も標準機能。メタデータ画面でカラムの表示名・書式を整えると、利用者の理解度が大きく上がります。</dd>
+<dt>評価</dt><dd><strong>「現場の非エンジニアにデータを開放する」目的では最短距離</strong>。導入から最初のダッシュボードまで1時間かからず、利用者教育のコストも最小です。日本語UIあり。落とし穴は3つ。(1) ライセンスがAGPLv3（自社内利用は通常問題なし、社内規程の確認は必要）。(2) <strong>行レベルセキュリティ（Sandboxing）、監査ログ、高度なキャッシュ、SSOの一部は有償版</strong>で、「部門ごとに見える行を変えたい」という日本企業に多い要件はOSS版では満たせません。(3) 大量データへの生SQLを許すと本番DBに負荷が乗るため、参照用レプリカを向けるのが定石です。</dd>
+</dl>
+</div>
+
+<div class="tool cat-bi">
+<h4>Apache Superset <span class="badge b-lic">Apache-2.0</span><span class="badge b-ok">ASF</span> <span class="grade g-a">◎</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://superset.apache.org/docs/quickstart/" target="_blank" rel="noopener">https://superset.apache.org/docs/quickstart/</a></dd>
+<dt>使い方</dt><dd>Docker Composeで起動（本番はKubernetes＋外部PostgreSQL＋Redis＋Celeryワーカー構成が推奨）。データソースを登録し、データセット→チャート→ダッシュボードの順に作成します。SQL Labで自由にSQLを書き、結果を仮想データセット化してチャート化する流れが実務的。ロール・行レベルセキュリティ（RLS）・ダッシュボード単位の権限が<strong>無償で標準装備</strong>されているのが最大の特徴です。</dd>
+<dt>評価</dt><dd><strong>機能制限なしの完全なApache-2.0 OSSで、可視化の種類・権限制御ともOSS BIで最も充実</strong>。2025-06に5.0、2025-12に6.0、2026-05に6.1がリリースされ開発は活発です。Airbnb発祥・ASF管理でガバナンスも安定。弱点は導入・運用の難度で、コンポーネントが多く（Web／ワーカー／Redis／メタDB）、初期構築とアップグレードにエンジニアが必要です。<strong>「Metabaseは導入が楽、Supersetは無償のまま統制と表現力が高い」</strong>という対比で選定してください。行レベル権限が要件なら、OSS版で満たせるのはSupersetです。</dd>
+</dl>
+</div>
+
+<div class="tool cat-bi">
+<h4>Grafana（BI用途） <span class="badge b-lic">AGPLv3</span> <span class="grade g-b">○</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://grafana.com/grafana/download" target="_blank" rel="noopener">https://grafana.com/grafana/download</a></dd>
+<dt>使い方</dt><dd>PostgreSQL／MySQL／ClickHouse等をデータソースにすれば、業務データのダッシュボードも作れます。時系列の推移、KPIの現在値（Stat／Gauge）、テーブル表示が得意。変数（テンプレート変数）で部署・拠点の絞り込みを付けられます。</dd>
+<dt>評価</dt><dd>既に監視でGrafanaを使っているなら<strong>追加コストゼロでBIダッシュボードを作れる</strong>のが利点。リアルタイム性の高い運用KPI（受注件数、処理待ち件数、稼働率）の可視化に向きます。一方、アドホックな分析（利用者が自分で集計軸を変える）はMetabase／Supersetに劣り、帳票出力も不得手。<strong>「運用KPIの常時表示＝Grafana、分析＝Metabase/Superset」</strong>と役割分担するのが実務的です。</dd>
+</dl>
+</div>
+
+<div class="tool cat-bi">
+<h4>Redash <span class="badge b-lic">BSD-2-Clause</span><span class="badge b-warn">開発停滞</span> <span class="grade g-d">▲</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://redash.io/help/open-source/setup" target="_blank" rel="noopener">https://redash.io/help/open-source/setup</a></dd>
+<dt>使い方</dt><dd>SQLを書いてクエリを保存し、結果をグラフ化してダッシュボードに並べる、というシンプルな構造。定期実行とSlack通知に対応。</dd>
+<dt>評価</dt><dd>「SQLが書ける人のためのBI」として日本でも採用実績が多い製品ですが、<strong>Databricksによる買収以降、OSS版の開発はほぼ停滞しています</strong>（二次情報）。既存環境の継続利用は可能ですが、<strong>新規採用は推奨しません</strong>。移行先はMetabase（クエリ資産をネイティブクエリとして移植可能）が最も近い操作感です。セキュリティ更新が止まっている前提で、インターネット非公開・認証必須の構成を維持してください。</dd>
+</dl>
+</div>
+
+<div class="tool cat-bi">
+<h4>Lightdash / Evidence <span class="badge b-lic">MIT / MIT</span> <span class="grade g-c">△</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://docs.lightdash.com/self-host/self-host-lightdash" target="_blank" rel="noopener">https://docs.lightdash.com/self-host/self-host-lightdash</a> ／ <a href="https://evidence.dev/" target="_blank" rel="noopener">https://evidence.dev/</a></dd>
+<dt>使い方</dt><dd>Lightdashは<strong>dbtのモデル定義をそのままBIのメトリクス定義として使う</strong>BIツール。Evidenceは Markdown＋SQL で書くと静的サイトとしてレポートが生成される「コードとしてのBI」ツールです。</dd>
+<dt>評価</dt><dd>いずれも<strong>「指標定義をGitで管理し、レビューを通す」</strong>という現代的なアプローチ。dbtを既に使っているデータチームには非常に合理的です。一方、非エンジニアが自分でダッシュボードを作る用途には向かず、国内事例も限られます。データ基盤が整備され、指標の一貫性が課題になっている段階で検討する製品です。</dd>
+</dl>
+</div>
+
+<div class="tool cat-bi">
+<h4>Streamlit <span class="badge b-lic">Apache-2.0</span> <span class="grade g-b">○</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://streamlit.io/" target="_blank" rel="noopener">https://streamlit.io/</a></dd>
+<dt>使い方</dt><dd>Pythonスクリプトを書くだけでWebアプリになるフレームワーク。<code>st.dataframe()</code>／<code>st.line_chart()</code>／<code>st.selectbox()</code>を並べれば、数十行で対話的なデータアプリが完成します。<code>streamlit run app.py</code> で起動。</dd>
+<dt>評価</dt><dd>BIツールの定型フォーマットに収まらない<strong>「業務ロジック入りの分析画面」（シミュレーション、予測、ファイルアップロード集計）を最速で作れる</strong>のが価値。社内の分析担当が自分でツール化できます。認証・権限管理は標準では持たないため、業務利用ではリバースプロキシ＋認証（authentik等）での保護が必須です。大量同時アクセスには向きません。</dd>
+</dl>
+</div>
+
+<h3 id="p4-2">4-2 帳票・レポーティング</h3>
+
+<div class="callout c-warn">
+<strong>この領域はOSSの弱点です。</strong>日本企業の「帳票」（罫線・改ページ・複雑な明細ヘッダ・印字位置の厳密指定）は、OSSのレポーティングツールでは実現に相当な工数がかかります。requirements次第では商用製品（Create!Form、SVF、帳票奉行系）や、Excelテンプレート＋プログラム生成（OpenPyXL、ClosedXML、Apache POI）の方が総コストが低いことが多く、<strong>OSS BI＝帳票まで賄えると期待しない</strong>のが正しい前提です。
+</div>
+
+<div class="tool cat-bi">
+<h4>JasperReports Library / Jaspersoft Studio（Community） <span class="badge b-lic">LGPLv3系</span> <span class="grade g-b">○</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://sourceforge.net/projects/jasperstudio/files/" target="_blank" rel="noopener">https://sourceforge.net/projects/jasperstudio/files/</a>（Studio） ／ <a href="https://community.jaspersoft.com/" target="_blank" rel="noopener">https://community.jaspersoft.com/</a></dd>
+<dt>使い方</dt><dd>Eclipseベースの Jaspersoft Studio で帳票デザイン（.jrxml）を作り、Javaアプリケーションから JasperReports Library で PDF／Excel／HTMLを出力します。サブレポート、グループ集計、クロス集計に対応し、<strong>ピクセル単位のレイアウト指定が可能</strong>です。</dd>
+<dt>評価</dt><dd><strong>Crystal Reports に最も近い機能を持つOSS帳票エンジン</strong>で、Javaシステムの帳票基盤としての実績は豊富。ただし<strong>サーバ製品（JasperReports Server）のコミュニティ版は提供が終了しており、無償で使えるのはライブラリとデザイナ</strong>です（帳票の実行はアプリ側に組み込む形になる）。Java以外の言語からの利用は難があります。</dd>
+</dl>
+</div>
+
+<div class="tool cat-bi">
+<h4>Eclipse BIRT <span class="badge b-lic">EPL</span> <span class="grade g-c">△</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://download.eclipse.org/birt/" target="_blank" rel="noopener">https://download.eclipse.org/birt/</a></dd>
+<dt>使い方</dt><dd>Eclipseのレポートデザイナで帳票を設計し、実行エンジン（Runtime）をJava Webアプリに組み込んでPDF／Excelを生成します。</dd>
+<dt>評価</dt><dd>Eclipse財団管理でライセンス面の安心感はありますが、<strong>開発の勢いは往時に比べ大きく落ちています</strong>。既存のBIRT資産の保守には有効。新規に帳票基盤を作るなら、JasperReportsかExcelテンプレート方式を先に検討すべきです。</dd>
+</dl>
+</div>
+
+<div class="tool cat-bi">
+<h4>Pentaho Community Edition <span class="badge b-lic">Apache-2.0ほか複数</span><span class="badge b-warn">要確認</span> <span class="grade g-d">▲</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://sourceforge.net/projects/pentaho/files/" target="_blank" rel="noopener">https://sourceforge.net/projects/pentaho/files/</a></dd>
+<dt>使い方</dt><dd>PDI（Kettle、GUIのETL）、レポート、OLAP（Mondrian）を含むスイート。GUIでETLジョブを組めるため、Talend Open Studio亡き後のGUI型ETLの選択肢でした。</dd>
+<dt>評価</dt><dd>Hitachi Vantara傘下で、<strong>Community Editionの位置づけとライセンス条件が近年変更されており（BSL 1.1を含む複数ライセンスの併用という報告あり／二次情報）、無償利用の範囲が以前ほど明確ではありません</strong>。既存のPDI資産がある場合を除き、新規は Apache Hop（PDIからのフォーク、Apache-2.0）を選ぶのが安全です。採用検討時は必ず最新のライセンス条項を自社法務で確認してください。</dd>
+</dl>
+</div>
+
+<h3 id="p4-3">4-3 ETL・ワークフロー</h3>
+
+<div class="tool cat-bi">
+<h4>Apache Airflow <span class="badge b-lic">Apache-2.0</span><span class="badge b-ok">ASF</span> <span class="grade g-a">◎</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://airflow.apache.org/docs/apache-airflow/stable/installation/index.html" target="_blank" rel="noopener">https://airflow.apache.org/docs/apache-airflow/stable/installation/index.html</a></dd>
+<dt>使い方</dt><dd>PythonでDAG（処理の依存関係グラフ）を定義し、スケジュール実行・リトライ・依存待ち・失敗通知を管理します。<code>pip install "apache-airflow==3.x" --constraint ...</code>（制約ファイル必須）か、公式Docker Compose／Helm chartで導入。Web UIで実行履歴・ログ・再実行を操作します。3.0（2025-04）でUIとアーキテクチャが刷新され、2026-08時点で3.3系。</dd>
+<dt>評価</dt><dd><strong>データパイプラインのオーケストレーションにおける事実上の標準</strong>。「毎晩バッチを流し、失敗したら通知して途中から再実行する」という業務要件を、cronの塊から脱却して管理できます。ASF管理でライセンスリスクなし。注意点は、(1) Airflow自体の運用（スケジューラ・ワーカー・メタDB）が新たな運用対象になる、(2) 2.x→3.0は破壊的変更を含むため移行計画が必要、(3) 処理本体をDAGに書き込みすぎると保守不能になる（DAGは「起動と依存の管理」に留め、処理はコンテナやスクリプトに分離する）こと。</dd>
+</dl>
+</div>
+
+<div class="tool cat-bi">
+<h4>dbt Core <span class="badge b-lic">Apache-2.0</span> <span class="grade g-a">◎</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://docs.getdbt.com/docs/core/installation-overview" target="_blank" rel="noopener">https://docs.getdbt.com/docs/core/installation-overview</a></dd>
+<dt>使い方</dt><dd>SQLのSELECT文を「モデル」として書くと、依存関係を解決してDWH内にテーブル／ビューを構築します（ELTのT＝変換を担当）。<code>dbt run</code>で構築、<code>dbt test</code>でデータ品質テスト（NOT NULL、一意、参照整合性）、<code>dbt docs generate</code>で<strong>データリネージ（どの表がどこから来たか）付きのドキュメントを自動生成</strong>。</dd>
+<dt>評価</dt><dd><strong>「SQLの集計ロジックをGitで管理し、テストとドキュメントを自動化する」という発想を業界標準にした製品</strong>。属人的なSQLの山を解消する効果が非常に大きい。2026-06にFusionエンジンがdbt Coreへ統合されApache-2.0で公開され、ライセンス面の懸念も解消されました（dbt Core v2.0）。前提としてDWH（PostgreSQL、ClickHouse、BigQuery、Snowflake等）が必要で、ファイル群を変換する用途には向きません。</dd>
+</dl>
+</div>
+
+<div class="tool cat-bi">
+<h4>Apache Hop <span class="badge b-lic">Apache-2.0</span><span class="badge b-ok">ASF</span> <span class="grade g-b">○</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://hop.apache.org/download/" target="_blank" rel="noopener">https://hop.apache.org/download/</a></dd>
+<dt>使い方</dt><dd>Pentaho Data Integration（Kettle）からフォークしたGUI型ETL。Hop GUIで入力→変換→出力のステップを線で繋いでパイプラインを設計し、ファイル／DB／API／Excelを相互変換します。作成したパイプラインはCLIやDocker、Airflowから実行可能。</dd>
+<dt>評価</dt><dd><strong>Talend Open Studio終了後、「GUIでETLを組みたい」要件に応えられる数少ないASFプロジェクト</strong>。プログラミングを主業務としない情シス担当でも扱える点が価値です。国内の情報量は少なく、複雑な処理はコード（Python＋Airflow）の方が保守しやすい場面もあります。Kettle資産の移行先としても第一候補です。</dd>
+</dl>
+</div>
+
+<div class="tool cat-bi">
+<h4>Embulk <span class="badge b-lic">Apache-2.0</span><span class="badge b-ok">国産</span> <span class="grade g-b">○</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://github.com/embulk/embulk" target="_blank" rel="noopener">https://github.com/embulk/embulk</a></dd>
+<dt>使い方</dt><dd>「大量データの一括転送」に特化したツール。YAMLで input（MySQL、CSV、S3…）と output（PostgreSQL、BigQuery、Elasticsearch…）を指定し<code>embulk run config.yml</code>で実行。プラグインが豊富で、差分転送・並列実行・型の自動推定に対応します。</dd>
+<dt>評価</dt><dd>日本発（Treasure Data由来）で<strong>国内の採用事例と日本語記事が多い</strong>のが実務上の強み。「基幹DBから分析DBへ毎晩同期する」という典型的な要件を最小の記述量で実現できます。変換ロジックは持たない（転送に特化）ため、変換はdbtやSQLで行う役割分担になります。プラグインのメンテナンス状況にばらつきがある点は確認が必要です。</dd>
+</dl>
+</div>
+
+<div class="tool cat-bi">
+<h4>Airbyte（セルフホスト） <span class="badge b-warn">ELv2＋MIT の混在</span> <span class="grade g-c">△</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://docs.airbyte.com/platform/using-airbyte/getting-started/oss-quickstart" target="_blank" rel="noopener">https://docs.airbyte.com/platform/using-airbyte/getting-started/oss-quickstart</a></dd>
+<dt>使い方</dt><dd>数百のコネクタを持つELTツール。<code>abctl local install</code>（Kubernetes上に構築）で導入し、Web UIからソースとデスティネーションを選んで接続・スケジュールするだけでデータ同期が始まります。SaaS（Salesforce、kintone、各種広告）からDWHへの取り込みに強い。</dd>
+<dt>評価</dt><dd><strong>SaaSからのデータ収集を自作せずに済ませられる価値は大きい</strong>反面、ライセンスがElastic License v2（ELv2）を含む混在構成で<strong>OSSではない部分があります</strong>。自社内でのデータ統合利用は通常問題ありませんが、調達規程の確認が必要。またリソース消費が大きく、セルフホストの運用負荷は軽くありません。コネクタが少数で済むならEmbulkや個別スクリプトの方が安定します。</dd>
+</dl>
+</div>
+
+<div class="tool cat-bi">
+<h4>Dagster OSS / Prefect <span class="badge b-lic">Apache-2.0 / Apache-2.0</span> <span class="grade g-b">○</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://docs.dagster.io/getting-started/installation" target="_blank" rel="noopener">https://docs.dagster.io/getting-started/installation</a> ／ <a href="https://docs.prefect.io/v3/get-started/install" target="_blank" rel="noopener">https://docs.prefect.io/v3/get-started/install</a></dd>
+<dt>使い方</dt><dd>いずれもPythonのワークフローオーケストレータ。Dagsterは「アセット（生成されるデータそのもの）」を中心に定義するのが特徴で、データリネージが自然に可視化されます。Prefectは通常のPython関数にデコレータを付けるだけでワークフロー化でき、動的な処理に強い。</dd>
+<dt>評価</dt><dd>Airflowの課題（開発体験、ローカルテストのしづらさ）への回答として設計された新世代。<strong>データエンジニアが専任でいるチームでは生産性が高い</strong>一方、国内の運用事例・日本語情報はAirflowに大きく劣ります。既存のcron／バッチからの移行なら、情報量と人材確保のしやすさでAirflowを選ぶのが無難です。</dd>
+</dl>
+</div>
+
+<div class="tool cat-bi">
+<h4>Apache NiFi <span class="badge b-lic">Apache-2.0</span><span class="badge b-ok">ASF</span> <span class="grade g-b">○</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://nifi.apache.org/download/" target="_blank" rel="noopener">https://nifi.apache.org/download/</a></dd>
+<dt>使い方</dt><dd>GUI上でプロセッサを繋いでデータフローを構築する、<strong>ストリーミング／リアルタイム寄り</strong>のデータ連携基盤。データ来歴（Provenance）を全て記録し、どのレコードがどこを通ったかを追跡できます。</dd>
+<dt>評価</dt><dd>IoT・ログ・センサーデータなど<strong>「流れ続けるデータ」の収集・振り分け</strong>に強い。来歴追跡は監査要件のある領域で価値があります。バッチ中心の業務データ処理にはAirflow＋dbtの方が適切で、NiFiは用途を見極めて採用すべき製品です。リソース消費と運用の重さも考慮が必要。</dd>
+</dl>
+</div>
+
+<h3 id="p4-4">4-4 分析基盤・データカタログ</h3>
+
+<div class="tool cat-bi">
+<h4>Trino <span class="badge b-lic">Apache-2.0</span> <span class="grade g-b">○</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://trino.io/download.html" target="_blank" rel="noopener">https://trino.io/download.html</a></dd>
+<dt>使い方</dt><dd>分散SQLクエリエンジン。データを移動せず、<strong>PostgreSQL・MySQL・S3上のParquet・Elasticsearch・Kafkaなどを横断して1つのSQLで結合</strong>できます。コーディネータ＋ワーカー構成で、カタログ設定ファイルに接続先を定義します。</dd>
+<dt>評価</dt><dd>「データが複数のシステムに散っているが、統合DWHを作る前に横断分析したい」という状況で威力を発揮します。<strong>データ移行をせずに価値を出せる</strong>のが最大の利点。ただしクラスタ運用が必要で、小規模ならDuckDB（単体でPostgreSQLやParquetを横断参照可能）で足りることが多い点は正直に評価すべきです。</dd>
+</dl>
+</div>
+
+<div class="tool cat-bi">
+<h4>Apache Iceberg <span class="badge b-lic">Apache-2.0</span><span class="badge b-ok">ASF</span> <span class="grade g-b">○</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://iceberg.apache.org/releases/" target="_blank" rel="noopener">https://iceberg.apache.org/releases/</a></dd>
+<dt>使い方</dt><dd>オブジェクトストレージ上のParquetファイル群に<strong>テーブルとしてのメタデータ（スキーマ変更、スナップショット、ACIDトランザクション、タイムトラベル）</strong>を与えるテーブルフォーマット。Trino・Spark・Flink・DuckDB・ClickHouseなど複数エンジンから同一データを読み書きできます。</dd>
+<dt>評価</dt><dd>データレイクハウス構成の標準フォーマットとして、主要クラウドベンダーが揃って対応しました。<strong>「1つのデータを複数のエンジンから使い回す」ことでベンダーロックインを避けられる</strong>のが戦略的価値。ただし恩恵を受けるのはデータ量がTB級に達する規模からで、数十GB程度なら通常のDWH（PostgreSQL／ClickHouse）で十分です。規模に見合わない採用は複雑さだけが残ります。</dd>
+</dl>
+</div>
+
+<div class="tool cat-bi">
+<h4>DataHub / OpenMetadata <span class="badge b-lic">Apache-2.0 / Apache-2.0</span> <span class="grade g-c">△</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://docs.datahub.com/docs/quickstart" target="_blank" rel="noopener">https://docs.datahub.com/docs/quickstart</a> ／ <a href="https://docs.open-metadata.org/latest/quick-start/local-docker-deployment" target="_blank" rel="noopener">https://docs.open-metadata.org/latest/quick-start/local-docker-deployment</a></dd>
+<dt>使い方</dt><dd>データカタログ。各DB・BI・ETLからメタデータを収集し、<strong>テーブルの意味・所有者・リネージ（依存関係）・品質・個人情報の所在</strong>を一元管理・検索できるようにします。</dd>
+<dt>評価</dt><dd>「どのデータが正なのか誰も分からない」という組織課題への正攻法。<strong>個人情報の所在把握（データマッピング）が法令対応で求められる場合にも有効</strong>です。一方、導入負荷は重く、<strong>カタログは「入力し続ける運用」がなければ必ず陳腐化します</strong>。データスチュワード（管理責任者）を置ける体制があるか、を先に確認してから検討すべき領域です。</dd>
+</dl>
+</div>
+
+<div class="tool cat-bi">
+<h4>Jupyter（JupyterLab / Notebook） <span class="badge b-lic">BSD-3-Clause</span> <span class="grade g-a">◎</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://jupyter.org/install" target="_blank" rel="noopener">https://jupyter.org/install</a></dd>
+<dt>使い方</dt><dd><code>pip install jupyterlab</code>で導入し<code>jupyter lab</code>で起動。Python＋pandas／Polars＋matplotlibでデータを読み込み、集計・可視化・レポート化を対話的に行います。複数人で使うならJupyterHubでサーバ集約。</dd>
+<dt>評価</dt><dd>データ分析の標準作業環境。<strong>BIツールで表現できない分析・検証・レポート作成の受け皿</strong>として必須です。注意点は再現性と統制で、ノートブックは実行順序で結果が変わるため、業務の定型処理に昇格させる際は<strong>スクリプト化してAirflow等で回す</strong>のが正しい進め方です。分析用ノートブックを本番バッチとして運用するのはアンチパターンとして扱ってください。</dd>
+</dl>
+</div>
+
+<div class="tool cat-bi">
+<h4>KNIME Analytics Platform <span class="badge b-lic">GPLv3（デスクトップ）</span> <span class="grade g-b">○</span></h4>
+<dl>
+<dt>ダウンロード先</dt><dd><a href="https://www.knime.com/downloads" target="_blank" rel="noopener">https://www.knime.com/downloads</a></dd>
+<dt>使い方</dt><dd>ノードをドラッグ＆ドロップで繋いでデータ処理フローを作るGUIツール。Excel・CSV・DB・APIの読み込み、結合、集計、機械学習までコードなしで組めます。デスクトップ版は無償。</dd>
+<dt>評価</dt><dd><strong>プログラミングをしない分析担当者が「Excelの手作業を自動化する」用途で非常に強い</strong>。処理の流れが図として残るため、属人化の解消にも効きます。サーバ版（KNIME Business Hub）は有償で、自動実行・共有には費用がかかる点が導入時の分岐。個人の作業効率化ツールとしての価値だけでも十分に大きい製品です。</dd>
+</dl>
+</div>
+</section>
+
+
+<section id="p5">
+<h2>第5部 横断一覧表</h2>
+<p>本書で取り上げた製品を1表にまとめました。製品名・ライセンス・用途のいずれでも絞り込めます。<span class="note">（国内商用サポート欄の「あり」は、国内事業者または国内法人による有償サポートが存在することを示します。個別の契約可否・価格は各社へ要確認。）</span></p>
+
+<div class="filterbar">
+  <input id="q" type="search" placeholder="製品名・キーワードで絞り込み（例: PostgreSQL、監視、AGPL、バックアップ）">
+  <select id="catsel">
+    <option value="">すべての分野</option>
+    <option value="インフラ">インフラ管理</option>
+    <option value="DB">DB管理</option>
+    <option value="SCM">ソースコード管理</option>
+    <option value="BI">BI・データ活用</option>
+  </select>
+  <span class="hit" id="hit"></span>
+</div>
+
+<table id="matrix">
+<thead><tr><th>分野</th><th>製品</th><th>用途</th><th>ライセンス</th><th>開発・管理主体</th><th>国内商用<br>サポート</th><th>評価</th><th>採用時の要点</th></tr></thead>
+<tbody>
+<tr><td>インフラ</td><td>OpenTofu</td><td>IaC</td><td>MPL-2.0</td><td>Linux Foundation</td><td>一部あり</td><td class="g-a">◎</td><td>OSS要件があるならTerraformよりこちら</td></tr>
+<tr><td>インフラ</td><td>Terraform</td><td>IaC</td><td>BUSL-1.1（非OSS）</td><td>IBM（HashiCorp）</td><td>あり</td><td class="g-c">△</td><td>自社利用は可。調達規程のOSS定義に注意</td></tr>
+<tr><td>インフラ</td><td>Ansible (ansible-core)</td><td>構成管理</td><td>GPLv3</td><td>Red Hat</td><td>あり</td><td class="g-a">◎</td><td>エージェントレス。UIは別途検討</td></tr>
+<tr><td>インフラ</td><td>AWX</td><td>Ansible管理UI</td><td>Apache-2.0</td><td>Red Hat</td><td>なし</td><td class="g-d">▲</td><td>2024-07以降リリース停止。新規採用は非推奨</td></tr>
+<tr><td>インフラ</td><td>Semaphore UI</td><td>Ansible管理UI</td><td>MIT</td><td>コミュニティ</td><td>なし</td><td class="g-b">○</td><td>AWXの軽量代替。RBAC粒度は要確認</td></tr>
+<tr><td>インフラ</td><td>OpenVox</td><td>構成管理</td><td>Apache-2.0</td><td>Vox Pupuli</td><td>なし</td><td class="g-c">△</td><td>Puppet資産の移行先。新規はAnsible推奨</td></tr>
+<tr><td>インフラ</td><td>Cinc</td><td>構成管理</td><td>Apache-2.0</td><td>コミュニティ</td><td>なし</td><td class="g-c">△</td><td>Chef資産の延命策</td></tr>
+<tr><td>インフラ</td><td>Pulumi</td><td>IaC</td><td>Apache-2.0</td><td>Pulumi Corp</td><td>なし</td><td class="g-b">○</td><td>開発者主体のチーム向け。state保存先の設計必須</td></tr>
+<tr><td>インフラ</td><td>Proxmox VE</td><td>仮想化基盤</td><td>AGPLv3</td><td>Proxmox Server Solutions</td><td>あり（代理店）</td><td class="g-a">◎</td><td>VMware代替の本命。購読なしはリポジトリ切替要</td></tr>
+<tr><td>インフラ</td><td>XCP-ng</td><td>仮想化基盤</td><td>GPLv2ほか</td><td>Vates</td><td>限定的</td><td class="g-b">○</td><td>管理UIの快適利用は実質有償</td></tr>
+<tr><td>インフラ</td><td>KVM + libvirt + Cockpit</td><td>仮想化基盤</td><td>GPL系</td><td>各ディストリ</td><td>あり（RHEL等）</td><td class="g-b">○</td><td>OSサポート期間＝基盤サポート期間</td></tr>
+<tr><td>インフラ</td><td>Docker Engine</td><td>コンテナ実行</td><td>Apache-2.0</td><td>Docker Inc.</td><td>あり</td><td class="g-a">◎</td><td>Desktopは250名/1000万ドル超で有償</td></tr>
+<tr><td>インフラ</td><td>Podman / Podman Desktop</td><td>コンテナ実行</td><td>Apache-2.0</td><td>Red Hat</td><td>あり（RHEL）</td><td class="g-b">○</td><td>規模課金なし・rootless。compose互換は要検証</td></tr>
+<tr><td>インフラ</td><td>Rancher Desktop</td><td>開発者向け</td><td>Apache-2.0</td><td>SUSE</td><td>あり（SUSE）</td><td class="g-b">○</td><td>商用利用も無償。閾値なし</td></tr>
+<tr><td>インフラ</td><td>Kubernetes</td><td>オーケストレーション</td><td>Apache-2.0</td><td>CNCF</td><td>あり</td><td class="g-a">◎</td><td>サポート期間約14か月。年2〜3回の更新前提</td></tr>
+<tr><td>インフラ</td><td>k3s</td><td>軽量K8s</td><td>Apache-2.0</td><td>CNCF / SUSE</td><td>あり（SUSE）</td><td class="g-b">○</td><td>拠点・エッジ・小規模本番に最適</td></tr>
+<tr><td>インフラ</td><td>Rancher</td><td>K8s統合管理</td><td>Apache-2.0</td><td>SUSE</td><td>あり</td><td class="g-b">○</td><td>管理クラスタの可用性設計が必要</td></tr>
+<tr><td>インフラ</td><td>Harbor</td><td>コンテナレジストリ</td><td>Apache-2.0</td><td>CNCF (Graduated)</td><td>限定的</td><td class="g-a">◎</td><td>保持ポリシーとGC設計を先に決める</td></tr>
+<tr><td>インフラ</td><td>Zabbix</td><td>統合監視</td><td>AGPLv3（7.0〜）</td><td>Zabbix SIA</td><td>あり（SRA OSS等）</td><td class="g-a">◎</td><td>国内実績最多。8.0 LTS待ちなら7.0で開始</td></tr>
+<tr><td>インフラ</td><td>Prometheus</td><td>メトリクス監視</td><td>Apache-2.0</td><td>CNCF (Graduated)</td><td>限定的</td><td class="g-a">◎</td><td>長期保存は別途（Thanos/Mimir）</td></tr>
+<tr><td>インフラ</td><td>Grafana</td><td>可視化</td><td>AGPLv3</td><td>Grafana Labs</td><td>あり</td><td class="g-a">◎</td><td>SAML等の一部は有償Enterprise</td></tr>
+<tr><td>インフラ</td><td>Hinemos</td><td>統合運用管理</td><td>GPL（一部有償）</td><td>NTTデータ先端技術</td><td>あり（国産）</td><td class="g-b">○</td><td>監視＋ジョブ統合。日本語サポート充実</td></tr>
+<tr><td>インフラ</td><td>Nagios Core</td><td>監視</td><td>GPLv2</td><td>Nagios Enterprises</td><td>限定的</td><td class="g-c">△</td><td>既存環境の理解用。新規はZabbix等へ</td></tr>
+<tr><td>インフラ</td><td>Icinga 2</td><td>監視</td><td>GPLv2</td><td>Icinga GmbH</td><td>なし</td><td class="g-b">○</td><td>Nagios資産の移行先。国内情報は少なめ</td></tr>
+<tr><td>インフラ</td><td>Checkmk Raw</td><td>監視</td><td>GPLv2</td><td>Checkmk GmbH</td><td>限定的</td><td class="g-b">○</td><td>自動検出が強力。高性能コアは有償</td></tr>
+<tr><td>インフラ</td><td>Netdata</td><td>リアルタイム監視</td><td>GPLv3</td><td>Netdata Inc.</td><td>なし</td><td class="g-b">○</td><td>障害初動に有効。集約はCloud前提になりがち</td></tr>
+<tr><td>インフラ</td><td>Uptime Kuma</td><td>外形監視</td><td>MIT</td><td>コミュニティ</td><td>なし</td><td class="g-b">○</td><td>導入5分。統合監視の代替にはならない</td></tr>
+<tr><td>インフラ</td><td>LibreNMS</td><td>NW監視</td><td>GPLv3</td><td>コミュニティ</td><td>なし</td><td class="g-b">○</td><td>SNMP機器の自動検出に強い</td></tr>
+<tr><td>インフラ</td><td>OpenTelemetry Collector</td><td>計装・中継</td><td>Apache-2.0</td><td>CNCF</td><td>限定的</td><td class="g-b">○</td><td>バックエンド乗換の緩衝材</td></tr>
+<tr><td>インフラ</td><td>Elastic Stack</td><td>ログ基盤</td><td>AGPLv3/SSPL/ELv2</td><td>Elastic N.V.</td><td>あり</td><td class="g-b">○</td><td>リソース消費大。ILM設計必須</td></tr>
+<tr><td>インフラ</td><td>OpenSearch</td><td>ログ基盤</td><td>Apache-2.0</td><td>Linux Foundation</td><td>あり（AWS等）</td><td class="g-b">○</td><td>セキュリティ機能が無償で全部入り</td></tr>
+<tr><td>インフラ</td><td>Grafana Loki</td><td>ログ基盤</td><td>AGPLv3</td><td>Grafana Labs</td><td>あり</td><td class="g-b">○</td><td>低コスト。全文検索は不得手</td></tr>
+<tr><td>インフラ</td><td>Fluentd / Fluent Bit</td><td>ログ収集</td><td>Apache-2.0</td><td>CNCF (Graduated)</td><td>あり</td><td class="g-a">◎</td><td>バッファ設計を怠るとログ欠損</td></tr>
+<tr><td>インフラ</td><td>Graylog Open</td><td>ログ管理</td><td>SSPL（非OSS）</td><td>Graylog Inc.</td><td>なし</td><td class="g-c">△</td><td>SIEM機能の多くは有償</td></tr>
+<tr><td>インフラ</td><td>Wazuh</td><td>SIEM/XDR</td><td>AGPLv3</td><td>Wazuh Inc.</td><td>限定的</td><td class="g-b">○</td><td>全機能無償。運用体制がないと形骸化</td></tr>
+<tr><td>インフラ</td><td>NetBox</td><td>IPAM/DCIM台帳</td><td>Apache-2.0</td><td>NetBox Labs</td><td>限定的</td><td class="g-a">◎</td><td>自動同期とセットで設計する</td></tr>
+<tr><td>インフラ</td><td>OPNsense / pfSense CE</td><td>FW/ルータ</td><td>BSD-2 / Apache-2.0</td><td>Deciso / Netgate</td><td>限定的</td><td class="g-b">○</td><td>基幹境界では保守体制の確保が前提</td></tr>
+<tr><td>インフラ</td><td>Wireshark</td><td>パケット解析</td><td>GPLv2</td><td>Wireshark Foundation</td><td>なし</td><td class="g-a">◎</td><td>取得・保管・削除の規程整備が必須</td></tr>
+<tr><td>インフラ</td><td>Nmap</td><td>ポートスキャン</td><td>NPSL（独自）</td><td>Nmap Project</td><td>なし</td><td class="g-a">◎</td><td>実行前の承認取得を徹底</td></tr>
+<tr><td>インフラ</td><td>Suricata / Zeek</td><td>IDS/NW分析</td><td>GPLv2 / BSD</td><td>OISF / Zeek Project</td><td>なし</td><td class="g-b">○</td><td>運用（ルール更新・監視）が本体</td></tr>
+<tr><td>インフラ</td><td>Greenbone CE (OpenVAS)</td><td>脆弱性スキャン</td><td>GPLv2</td><td>Greenbone AG</td><td>なし</td><td class="g-b">○</td><td>無償Feedはカバレッジが劣る</td></tr>
+<tr><td>インフラ</td><td>Trivy</td><td>脆弱性/IaC検査</td><td>Apache-2.0</td><td>Aqua Security</td><td>なし</td><td class="g-a">◎</td><td>トリアージ方針を先に決める</td></tr>
+<tr><td>インフラ</td><td>osquery</td><td>端末インベントリ</td><td>Apache-2.0/GPLv2</td><td>Linux Foundation</td><td>なし</td><td class="g-b">○</td><td>集中管理はFleet等を併用</td></tr>
+<tr><td>インフラ</td><td>Keycloak</td><td>IdP/SSO</td><td>Apache-2.0</td><td>CNCF / Red Hat</td><td>あり（Red Hat）</td><td class="g-a">◎</td><td>単一障害点。HAとバックアップ必須</td></tr>
+<tr><td>インフラ</td><td>authentik</td><td>IdP/SSO</td><td>MIT（一部有償）</td><td>Authentik Security</td><td>なし</td><td class="g-b">○</td><td>Forward Authが便利。中小規模向け</td></tr>
+<tr><td>インフラ</td><td>FreeIPA</td><td>ディレクトリ</td><td>GPLv3</td><td>Red Hat</td><td>あり（RHEL IdM）</td><td class="g-b">○</td><td>Linuxサーバ群の集中管理。AD代替ではない</td></tr>
+<tr><td>インフラ</td><td>OpenLDAP</td><td>ディレクトリ</td><td>OpenLDAP PL</td><td>OpenLDAP Foundation</td><td>限定的</td><td class="g-c">△</td><td>設計難度高。新規はFreeIPA/Keycloak</td></tr>
+<tr><td>インフラ</td><td>Proxmox Backup Server</td><td>バックアップ</td><td>AGPLv3</td><td>Proxmox</td><td>あり（代理店）</td><td class="g-a">◎</td><td>PVEとの組合せで真価。オフサイト設計を</td></tr>
+<tr><td>インフラ</td><td>restic</td><td>バックアップ</td><td>BSD-2</td><td>コミュニティ</td><td>なし</td><td class="g-a">◎</td><td>暗号化・重複排除・S3直行。GUIなし</td></tr>
+<tr><td>インフラ</td><td>BorgBackup</td><td>バックアップ</td><td>BSD</td><td>コミュニティ</td><td>なし</td><td class="g-b">○</td><td>S3直書き不可（rclone併用）</td></tr>
+<tr><td>インフラ</td><td>Bareos / Bacula</td><td>バックアップ基盤</td><td>AGPLv3</td><td>Bareos GmbH ほか</td><td>限定的</td><td class="g-b">○</td><td>テープ・大規模向け。学習コスト高</td></tr>
+<tr><td>インフラ</td><td>UrBackup</td><td>PCバックアップ</td><td>AGPLv3</td><td>コミュニティ</td><td>なし</td><td class="g-b">○</td><td>Windows端末のイメージ保護に最適</td></tr>
+<tr><td>インフラ</td><td>Kopia</td><td>バックアップ</td><td>Apache-2.0</td><td>コミュニティ</td><td>なし</td><td class="g-b">○</td><td>公式GUIあり。実績はresticに劣る</td></tr>
+<tr><td>インフラ</td><td>Veeam B&amp;R Community</td><td>バックアップ</td><td>無償・非OSS</td><td>Veeam</td><td>あり</td><td class="g-c">△</td><td>10ワークロード上限。条件は要最新確認</td></tr>
+<tr><td>インフラ</td><td>GLPI</td><td>IT資産/ITSM</td><td>GPLv3</td><td>Teclib</td><td>限定的</td><td class="g-b">○</td><td>日本の商習慣に合わせるカスタマイズ要</td></tr>
+<tr><td>インフラ</td><td>Snipe-IT</td><td>IT資産</td><td>AGPLv3</td><td>Grokability</td><td>なし</td><td class="g-b">○</td><td>貸出管理に特化。Excel台帳の置換に最適</td></tr>
+<tr><td>インフラ</td><td>Zammad</td><td>ヘルプデスク</td><td>AGPLv3</td><td>Zammad GmbH</td><td>なし</td><td class="g-b">○</td><td>分類・SLA設計をしないと共有メール止まり</td></tr>
+<tr><td>インフラ</td><td>OCS Inventory NG</td><td>インベントリ収集</td><td>GPLv2</td><td>コミュニティ</td><td>なし</td><td class="g-c">△</td><td>GLPI Agentで代替されつつある</td></tr>
+<tr><td>インフラ</td><td>Redmine</td><td>課題/PJ管理</td><td>GPLv2</td><td>コミュニティ</td><td>あり（国内多数）</td><td class="g-a">◎</td><td>プラグイン多用は更新困難の原因</td></tr>
+
+<tr><td>DB</td><td>PostgreSQL</td><td>RDBMS</td><td>PostgreSQL License</td><td>PostgreSQL GDG</td><td>あり（多数）</td><td class="g-a">◎</td><td>年1回メジャー・5年サポート。VACUUM理解必須</td></tr>
+<tr><td>DB</td><td>MySQL Community</td><td>RDBMS</td><td>GPLv2</td><td>Oracle</td><td>あり</td><td class="g-b">○</td><td>2026-07よりカレンダー版数。LTSは8.4/9.7</td></tr>
+<tr><td>DB</td><td>MariaDB Server</td><td>RDBMS</td><td>GPLv2</td><td>MariaDB Foundation</td><td>あり</td><td class="g-b">○</td><td>MySQL互換は年々低下。完全代替と考えない</td></tr>
+<tr><td>DB</td><td>SQLite</td><td>組込DB</td><td>Public Domain</td><td>SQLite Consortium</td><td>なし</td><td class="g-a">◎</td><td>ライセンス懸念ゼロ。共有DB用途には不向き</td></tr>
+<tr><td>DB</td><td>Firebird</td><td>RDBMS</td><td>IPL / IDPL</td><td>Firebird Foundation</td><td>限定的</td><td class="g-c">△</td><td>既存保守向け。新規はPostgreSQL</td></tr>
+<tr><td>DB</td><td>Valkey</td><td>KVS/キャッシュ</td><td>BSD-3</td><td>Linux Foundation</td><td>あり（AWS等）</td><td class="g-a">◎</td><td>新規のRedis互換用途は第一候補</td></tr>
+<tr><td>DB</td><td>Redis</td><td>KVS/キャッシュ</td><td>RSALv2/SSPL/AGPLv3</td><td>Redis Ltd.</td><td>あり</td><td class="g-c">△</td><td>機能は先行。ライセンス3択の確認要</td></tr>
+<tr><td>DB</td><td>MongoDB Community</td><td>ドキュメントDB</td><td>SSPL（非OSS）</td><td>MongoDB Inc.</td><td>あり</td><td class="g-c">△</td><td>PostgreSQL JSONBで代替可能か先に検証</td></tr>
+<tr><td>DB</td><td>Apache Cassandra</td><td>分散DB</td><td>Apache-2.0</td><td>ASF</td><td>限定的</td><td class="g-b">○</td><td>RDBMS的設計をすると必ず失敗する</td></tr>
+<tr><td>DB</td><td>ClickHouse</td><td>分析DB</td><td>Apache-2.0</td><td>ClickHouse Inc.</td><td>限定的</td><td class="g-a">◎</td><td>DWH自前構築の第一候補。更新処理は不得手</td></tr>
+<tr><td>DB</td><td>DuckDB</td><td>組込分析DB</td><td>MIT</td><td>DuckDB Foundation</td><td>なし</td><td class="g-a">◎</td><td>Excel限界超えの前処理に絶大な効果</td></tr>
+<tr><td>DB</td><td>Neo4j Community</td><td>グラフDB</td><td>GPLv3</td><td>Neo4j Inc.</td><td>限定的</td><td class="g-c">△</td><td>CEは単一インスタンス限定</td></tr>
+<tr><td>DB</td><td>DBeaver Community</td><td>管理GUI</td><td>Apache-2.0</td><td>DBeaver Corp</td><td>なし</td><td class="g-a">◎</td><td>閉域ではJDBCドライバの手動配置が必要</td></tr>
+<tr><td>DB</td><td>pgAdmin 4</td><td>管理GUI</td><td>PostgreSQL License</td><td>pgAdmin Dev Team</td><td>なし</td><td class="g-a">◎</td><td>PostgreSQL運用操作の本命</td></tr>
+<tr><td>DB</td><td>phpMyAdmin / Adminer</td><td>管理GUI(Web)</td><td>GPLv2 / Apache-2.0</td><td>コミュニティ</td><td>なし</td><td class="g-b">○</td><td>公開すると攻撃対象。アクセス制限必須</td></tr>
+<tr><td>DB</td><td>HeidiSQL</td><td>管理GUI</td><td>GPLv2</td><td>コミュニティ</td><td>なし</td><td class="g-b">○</td><td>軽量・ポータブル版あり</td></tr>
+<tr><td>DB</td><td>MySQL Workbench</td><td>モデリング</td><td>GPLv2</td><td>Oracle</td><td>あり</td><td class="g-b">○</td><td>ER図とDDL往復に有効</td></tr>
+<tr><td>DB</td><td>Beekeeper Studio / DbGate</td><td>管理GUI</td><td>GPLv3</td><td>各プロジェクト</td><td>なし</td><td class="g-b">○</td><td>軽快。深い管理機能はない</td></tr>
+<tr><td>DB</td><td>pgBackRest</td><td>バックアップ</td><td>MIT</td><td>Crunchy Data ほか</td><td>あり</td><td class="g-a">◎</td><td>復旧リハーサルを必ず実施</td></tr>
+<tr><td>DB</td><td>Barman</td><td>バックアップ</td><td>GPLv3</td><td>EDB</td><td>あり</td><td class="g-b">○</td><td>複数DBの集中管理向き</td></tr>
+<tr><td>DB</td><td>Patroni</td><td>HA/自動FO</td><td>MIT</td><td>コミュニティ</td><td>あり</td><td class="g-a">◎</td><td>etcd運用が増える点を見落とさない</td></tr>
+<tr><td>DB</td><td>pgpool-II</td><td>負荷分散/プール</td><td>BSD系</td><td>pgpool GDG（国内中心）</td><td>あり（SRA OSS）</td><td class="g-b">○</td><td>日本語資料充実。構成は複雑になりがち</td></tr>
+<tr><td>DB</td><td>PgBouncer / ProxySQL</td><td>接続プール</td><td>ISC / GPLv3</td><td>コミュニティ</td><td>限定的</td><td class="g-b">○</td><td>poolingモードによる機能制限に注意</td></tr>
+<tr><td>DB</td><td>Percona XtraBackup / PMM</td><td>バックアップ/監視</td><td>GPLv2 / AGPLv3</td><td>Percona</td><td>あり</td><td class="g-b">○</td><td>DB本体との版数対応を必ず確認</td></tr>
+<tr><td>DB</td><td>Flyway CE / Liquibase OSS</td><td>スキーマ変更管理</td><td>Apache-2.0</td><td>Redgate / Liquibase</td><td>限定的</td><td class="g-a">◎</td><td>既存DBへの導入はベースライン設定が肝</td></tr>
+<tr><td>DB</td><td>pgaudit</td><td>DB監査ログ</td><td>PostgreSQL License</td><td>pgaudit project</td><td>あり</td><td class="g-b">○</td><td>対象を絞らないと性能・ログ量が破綻</td></tr>
+
+<tr><td>SCM</td><td>Git</td><td>バージョン管理</td><td>GPLv2</td><td>Git Project</td><td>―</td><td class="g-a">◎</td><td>ブランチ戦略の教育が成否を決める</td></tr>
+<tr><td>SCM</td><td>Git LFS</td><td>大容量ファイル</td><td>MIT</td><td>GitHub</td><td>―</td><td class="g-b">○</td><td>リポジトリ作成時に方針決定を</td></tr>
+<tr><td>SCM</td><td>Apache Subversion</td><td>集中型VCS</td><td>Apache-2.0</td><td>ASF</td><td>限定的</td><td class="g-c">△</td><td>排他編集・巨大バイナリでは今も合理性あり</td></tr>
+<tr><td>SCM</td><td>Mercurial</td><td>分散型VCS</td><td>GPLv2+</td><td>コミュニティ</td><td>なし</td><td class="g-c">△</td><td>新規採用の理由なし</td></tr>
+<tr><td>SCM</td><td>GitLab Community Edition</td><td>統合開発基盤</td><td>MIT</td><td>GitLab Inc.</td><td>あり</td><td class="g-a">◎</td><td>CE/EEの機能差表を事前確認。リソース消費大</td></tr>
+<tr><td>SCM</td><td>Forgejo</td><td>Gitホスティング</td><td>GPLv3+</td><td>Codeberg e.V.</td><td>なし</td><td class="g-b">○</td><td>軽量。Giteaとは片道の選択</td></tr>
+<tr><td>SCM</td><td>Gitea</td><td>Gitホスティング</td><td>MIT</td><td>Gitea Ltd.</td><td>限定的</td><td class="g-b">○</td><td>商用サポート選択肢が欲しい場合</td></tr>
+<tr><td>SCM</td><td>OneDev</td><td>統合開発基盤</td><td>MIT</td><td>コミュニティ</td><td>なし</td><td class="g-c">△</td><td>国内情報が少ない</td></tr>
+<tr><td>SCM</td><td>Gerrit Code Review</td><td>コードレビュー</td><td>Apache-2.0</td><td>Google ほか</td><td>なし</td><td class="g-c">△</td><td>厳格な品質ゲートが要る領域向け</td></tr>
+<tr><td>SCM</td><td>Jenkins</td><td>CI/CD</td><td>MIT</td><td>CDF</td><td>あり</td><td class="g-a">◎</td><td>Jenkinsfile＋JCasCでコード化を徹底</td></tr>
+<tr><td>SCM</td><td>GitLab CI/CD</td><td>CI/CD</td><td>MIT</td><td>GitLab Inc.</td><td>あり</td><td class="g-a">◎</td><td>Runner設計（DinD・キャッシュ）が要点</td></tr>
+<tr><td>SCM</td><td>Woodpecker CI</td><td>CI/CD</td><td>Apache-2.0</td><td>コミュニティ</td><td>なし</td><td class="g-b">○</td><td>Gitea/Forgejoとの軽量な組合せ</td></tr>
+<tr><td>SCM</td><td>Argo CD</td><td>GitOps</td><td>Apache-2.0</td><td>CNCF (Graduated)</td><td>限定的</td><td class="g-a">◎</td><td>マージ承認＝本番反映承認の体制設計</td></tr>
+<tr><td>SCM</td><td>Flux CD / Tekton</td><td>GitOps/CI</td><td>Apache-2.0</td><td>CNCF</td><td>限定的</td><td class="g-b">○</td><td>UIが要るならArgo CD</td></tr>
+<tr><td>SCM</td><td>SonarQube Community Build</td><td>静的解析</td><td>LGPLv3</td><td>Sonar</td><td>あり</td><td class="g-a">◎</td><td>対応言語と有償機能の線引きを事前確認</td></tr>
+<tr><td>SCM</td><td>Semgrep CE / Opengrep</td><td>SAST</td><td>LGPL-2.1（ルール別条件）</td><td>Semgrep / Endor Labs他</td><td>なし</td><td class="g-c">△</td><td>ルールのライセンス条件を要確認</td></tr>
+<tr><td>SCM</td><td>OWASP Dependency-Check</td><td>SCA</td><td>Apache-2.0</td><td>OWASP</td><td>なし</td><td class="g-b">○</td><td>NVD取得に時間。APIキー推奨</td></tr>
+<tr><td>SCM</td><td>Renovate</td><td>依存更新自動化</td><td>AGPLv3</td><td>Mend</td><td>なし</td><td class="g-a">◎</td><td>グルーピングとスケジュール設定が必須</td></tr>
+<tr><td>SCM</td><td>pre-commit</td><td>コミット前検査</td><td>MIT</td><td>コミュニティ</td><td>なし</td><td class="g-b">○</td><td>CI側にも同じ検査を二重化</td></tr>
+<tr><td>SCM</td><td>Nexus Repository CE</td><td>成果物管理</td><td>無償エディション</td><td>Sonatype</td><td>あり</td><td class="g-c">△</td><td>2025-02以降、無償枠の条件を要確認</td></tr>
+<tr><td>SCM</td><td>Verdaccio</td><td>npmレジストリ</td><td>MIT</td><td>コミュニティ</td><td>なし</td><td class="g-b">○</td><td>閉域ビルドの安定化に即効</td></tr>
+
+<tr><td>BI</td><td>Metabase (OSS)</td><td>BI</td><td>AGPLv3</td><td>Metabase Inc.</td><td>なし</td><td class="g-a">◎</td><td>行レベル権限・監査は有償版</td></tr>
+<tr><td>BI</td><td>Apache Superset</td><td>BI</td><td>Apache-2.0</td><td>ASF</td><td>限定的</td><td class="g-a">◎</td><td>RLSまで無償。構築・運用に技術者が必要</td></tr>
+<tr><td>BI</td><td>Grafana（BI用途）</td><td>ダッシュボード</td><td>AGPLv3</td><td>Grafana Labs</td><td>あり</td><td class="g-b">○</td><td>運用KPI向き。アドホック分析は不得手</td></tr>
+<tr><td>BI</td><td>Redash</td><td>BI</td><td>BSD-2</td><td>Databricks</td><td>なし</td><td class="g-d">▲</td><td>開発停滞。新規採用は非推奨</td></tr>
+<tr><td>BI</td><td>Lightdash / Evidence</td><td>コード型BI</td><td>MIT</td><td>各社</td><td>なし</td><td class="g-c">△</td><td>dbt前提。非エンジニア利用には不向き</td></tr>
+<tr><td>BI</td><td>Streamlit</td><td>データアプリ</td><td>Apache-2.0</td><td>Snowflake</td><td>なし</td><td class="g-b">○</td><td>認証は別途（プロキシ＋IdP）</td></tr>
+<tr><td>BI</td><td>JasperReports / Jaspersoft Studio</td><td>帳票</td><td>LGPLv3系</td><td>Cloud Software Group</td><td>限定的</td><td class="g-b">○</td><td>サーバ版CEは終了。ライブラリ利用が中心</td></tr>
+<tr><td>BI</td><td>Eclipse BIRT</td><td>帳票</td><td>EPL</td><td>Eclipse Foundation</td><td>なし</td><td class="g-c">△</td><td>勢い低下。既存資産の保守向け</td></tr>
+<tr><td>BI</td><td>Pentaho CE</td><td>ETL/帳票</td><td>複数（要確認）</td><td>Hitachi Vantara</td><td>限定的</td><td class="g-d">▲</td><td>CEの条件変更あり。新規はApache Hop</td></tr>
+<tr><td>BI</td><td>Apache Airflow</td><td>ジョブ管理</td><td>Apache-2.0</td><td>ASF</td><td>限定的</td><td class="g-a">◎</td><td>2.x→3.0は破壊的変更あり</td></tr>
+<tr><td>BI</td><td>dbt Core</td><td>データ変換</td><td>Apache-2.0</td><td>dbt Labs</td><td>なし</td><td class="g-a">◎</td><td>2026-06にFusion統合。DWHが前提</td></tr>
+<tr><td>BI</td><td>Apache Hop</td><td>GUI型ETL</td><td>Apache-2.0</td><td>ASF</td><td>なし</td><td class="g-b">○</td><td>Talend/Kettleの移行先</td></tr>
+<tr><td>BI</td><td>Embulk</td><td>一括データ転送</td><td>Apache-2.0</td><td>コミュニティ（国産由来）</td><td>なし</td><td class="g-b">○</td><td>プラグインの保守状況を確認</td></tr>
+<tr><td>BI</td><td>Airbyte（セルフホスト）</td><td>ELT</td><td>ELv2＋MIT混在</td><td>Airbyte Inc.</td><td>なし</td><td class="g-c">△</td><td>非OSS部分あり。運用負荷も高め</td></tr>
+<tr><td>BI</td><td>Dagster OSS / Prefect</td><td>ジョブ管理</td><td>Apache-2.0</td><td>各社</td><td>なし</td><td class="g-b">○</td><td>国内情報はAirflowに劣る</td></tr>
+<tr><td>BI</td><td>Apache NiFi</td><td>データ連携</td><td>Apache-2.0</td><td>ASF</td><td>限定的</td><td class="g-b">○</td><td>ストリーミング・来歴追跡が強み</td></tr>
+<tr><td>BI</td><td>Trino</td><td>横断クエリ</td><td>Apache-2.0</td><td>Trino Software Foundation</td><td>限定的</td><td class="g-b">○</td><td>小規模ならDuckDBで足りる</td></tr>
+<tr><td>BI</td><td>Apache Iceberg</td><td>テーブル形式</td><td>Apache-2.0</td><td>ASF</td><td>あり（クラウド各社）</td><td class="g-b">○</td><td>TB級から価値が出る</td></tr>
+<tr><td>BI</td><td>DataHub / OpenMetadata</td><td>データカタログ</td><td>Apache-2.0</td><td>各プロジェクト</td><td>なし</td><td class="g-c">△</td><td>運用体制なしでは必ず陳腐化</td></tr>
+<tr><td>BI</td><td>Jupyter</td><td>分析環境</td><td>BSD-3</td><td>Project Jupyter</td><td>なし</td><td class="g-a">◎</td><td>本番バッチ化はスクリプト化してから</td></tr>
+<tr><td>BI</td><td>KNIME Analytics Platform</td><td>GUI分析</td><td>GPLv3</td><td>KNIME AG</td><td>限定的</td><td class="g-b">○</td><td>デスクトップは無償。サーバ版は有償</td></tr>
+</tbody>
+</table>
+</section>
+
+<section id="p6">
+<h2>第6部 選定の考え方</h2>
+
+<h3>6-1 目的別の推奨構成（OSSだけで組む場合の基本形）</h3>
+<table>
+<thead><tr><th>目的</th><th>推奨構成</th><th>想定規模</th></tr></thead>
+<tbody>
+<tr><td>サーバ基盤の刷新（VMware代替）</td><td>Proxmox VE ＋ Proxmox Backup Server ＋ Zabbix ＋ Ansible</td><td>物理3〜20ノード</td></tr>
+<tr><td>統合監視の内製</td><td>Zabbix（インフラ）＋ Grafana（可視化）＋ Uptime Kuma（外形）＋ Fluent Bit ＋ Loki（ログ）</td><td>サーバ50〜500台</td></tr>
+<tr><td>コンテナ基盤</td><td>k3s または Kubernetes ＋ Harbor ＋ Argo CD ＋ kube-prometheus-stack</td><td>アプリ10〜100</td></tr>
+<tr><td>業務DBの脱・商用化</td><td>PostgreSQL ＋ Patroni（HA）＋ pgBackRest（バックアップ）＋ pgaudit（監査）＋ PMM/Zabbix（監視）</td><td>数百GB〜数TB</td></tr>
+<tr><td>開発基盤の内製</td><td>GitLab CE（Git＋CI＋レジストリ）＋ SonarQube CB ＋ Trivy ＋ Renovate</td><td>開発者10〜200名</td></tr>
+<tr><td>軽量な開発基盤</td><td>Forgejo ＋ Woodpecker CI ＋ Trivy ＋ Verdaccio</td><td>開発者〜30名</td></tr>
+<tr><td>データ活用の立ち上げ</td><td>Embulk（収集）＋ PostgreSQL/ClickHouse（DWH）＋ dbt Core（変換）＋ Metabase（可視化）＋ Airflow（実行管理）</td><td>データ量〜数TB</td></tr>
+<tr><td>手元データ分析の高速化</td><td>DuckDB ＋ Jupyter（または KNIME）</td><td>個人〜部門</td></tr>
+</tbody>
+</table>
+
+<h3>6-2 「OSSだから安い」が崩れる4つの局面</h3>
+<div class="callout c-warn">
+<ol style="margin:4px 0 4px 18px;padding:0">
+<li><strong>可用性要件</strong>：HA構成（Patroni＋etcd、Kubernetesの冗長化）を組んだ瞬間に、構築工数と運用スキル要件が跳ね上がります。商用製品のクラスタ機能の価格は、この工数の外部化コストでもあります。</li>
+<li><strong>バージョンアップ追従</strong>：Kubernetes（約14か月）、GitLab（月次）、Elastic（頻繁）など、更新が止まらない製品は<strong>定常的な維持工数</strong>が発生します。これを見込まずに導入すると、数年後にEOL版が塩漬けになります。</li>
+<li><strong>属人化</strong>：構築した1人しか触れない状態は、商用製品より深刻なリスクになります。手順書・構成のコード化・複数名での運用を最初から条件に入れてください。</li>
+<li><strong>「無償版では要件を満たせない」の後出し</strong>：行レベル権限（Metabase）、SAML（Grafana）、対応言語（SonarQube）、ブランチ解析、監査ログなどはOSS版で制限されがちです。<strong>要件定義の段階で無償版の機能一覧と突き合わせる</strong>ことが、最も多い失敗を防ぎます。</li>
+</ol>
+</div>
+
+<h3>6-3 国内の商用サポート事業者（OSSを業務利用する場合の受け皿）</h3>
+<p>「OSSだが有償サポートを付けたい」という日本企業の一般的な要求に対しては、以下のような事業者が複数OSSのサポートを提供しています（提供範囲・価格は各社へ要確認）。</p>
+<ul>
+<li><strong>SRA OSS</strong>：PostgreSQL／PowerGres、Zabbix、pgpool-II ほか多数のOSSサポート。PostgreSQLとpgpool-IIは開発への貢献実績もあり<br><small><a href="https://www.sraoss.co.jp/prod_serv/support/" target="_blank" rel="noopener">https://www.sraoss.co.jp/prod_serv/support/</a></small></li>
+<li><strong>サイオステクノロジー</strong>：「OSSよろず相談室」として MariaDB／MySQL／PostgreSQL／Zabbix ほか多数のOSSを横断サポート<br><small><a href="https://oss-yorozu.sios.jp/lp/yorozu/" target="_blank" rel="noopener">https://oss-yorozu.sios.jp/lp/yorozu/</a></small></li>
+<li><strong>スマートスタイル</strong>：MySQL／MariaDB／Cassandra 等のデータベース専門サポート・チューニング<br><small><a href="https://www.s-style.co.jp/products/mysql/mysql_support_service" target="_blank" rel="noopener">https://www.s-style.co.jp/products/mysql/mysql_support_service</a></small></li>
+<li><strong>NTTデータ先端技術</strong>：Hinemos の開発元。トレーニング・導入支援・サポートを提供<br><small><a href="https://www.intellilink.co.jp/services/hinemos_service.html" target="_blank" rel="noopener">https://www.intellilink.co.jp/services/hinemos_service.html</a></small></li>
+<li><strong>Red Hat（日本法人）</strong>：RHEL、Ansible Automation Platform、OpenShift、Keycloak（Red Hat build of Keycloak）等</li>
+</ul>
+
+<h3>6-4 採用前チェックリスト</h3>
+<table>
+<thead><tr><th>#</th><th>確認項目</th><th>なぜ必要か</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>ライセンスの正確な種別（OSI承認か、BUSL／SSPL／ELv2か）</td><td>調達規程・法務レビューで差し戻されないため</td></tr>
+<tr><td>2</td><td>無償版で実現できない要件がないか（権限・監査・SSO・対応言語）</td><td>後から有償化が判明する最多の失敗を防ぐ</td></tr>
+<tr><td>3</td><td>開発の活発さ（直近12か月のリリース、コミット、メンテナ数）</td><td>Redash・AWX・MinIOのような停滞・撤退を避ける</td></tr>
+<tr><td>4</td><td>サポート期間とアップグレード頻度</td><td>維持工数の見積りと、EOL塩漬けの回避</td></tr>
+<tr><td>5</td><td>国内の商用サポート／受託可能な事業者の有無</td><td>担当者の異動・退職時の継続性確保</td></tr>
+<tr><td>6</td><td>バックアップとリストアの手順が確立できるか</td><td>「取れているが戻せない」を防ぐ</td></tr>
+<tr><td>7</td><td>単一ベンダー主導か財団管理か</td><td>ライセンス変更リスクの見極め</td></tr>
+<tr><td>8</td><td>脆弱性情報の入手経路（CVE通知、メーリングリスト）</td><td>公開サーバの運用責任を果たすため</td></tr>
+</tbody>
+</table>
+</section>
+
+
+<section id="p7">
+<h2>第7部 出典一覧</h2>
+<p>本文中の事実関係の根拠です。<strong>区分「公式」は提供元自身が公開している一次情報</strong>、<strong>「二次」はメディア・解説記事等</strong>です。各製品の「ダウンロード先」に掲載したURLは、2026-09-19にHTTPアクセスによる疎通確認を実施しています（143URL中129URLが200応答。<code>dev.mysql.com</code>、<code>community.jaspersoft.com</code>、<code>suricata.io</code> など数件は自動アクセスがbot対策で403となりましたが、公式の正規パスであることを確認のうえ掲載しています）。</p>
+
+<h3>7-1 ライセンス・提供形態に関する出典</h3>
+<ol class="srclist">
+<li>【公式】Redis「Redis is now available under the AGPLv3 open source license」<a href="https://redis.io/blog/agplv3/" target="_blank" rel="noopener">https://redis.io/blog/agplv3/</a></li>
+<li>【公式】Redis「Licenses」<a href="https://redis.io/legal/licenses/" target="_blank" rel="noopener">https://redis.io/legal/licenses/</a></li>
+<li>【公式】Valkey 公式サイト（Linux Foundation プロジェクト）<a href="https://valkey.io/" target="_blank" rel="noopener">https://valkey.io/</a></li>
+<li>【公式】Elastic「Elasticsearch is Open Source, Again」<a href="https://www.elastic.co/blog/elasticsearch-is-open-source-again" target="_blank" rel="noopener">https://www.elastic.co/blog/elasticsearch-is-open-source-again</a></li>
+<li>【公式】Elastic「FAQ on Software Licensing」<a href="https://www.elastic.co/pricing/faq/licensing" target="_blank" rel="noopener">https://www.elastic.co/pricing/faq/licensing</a></li>
+<li>【公式】Vox Pupuli「The Perforce EULA and impact on Vox Pupuli」<a href="https://voxpupuli.org/blog/2025/05/19/perforce-eula/" target="_blank" rel="noopener">https://voxpupuli.org/blog/2025/05/19/perforce-eula/</a></li>
+<li>【公式】Vox Pupuli「An Unsupportable Path」<a href="https://voxpupuli.org/blog/2025/06/14/an-unsupportable-path/" target="_blank" rel="noopener">https://voxpupuli.org/blog/2025/06/14/an-unsupportable-path/</a></li>
+<li>【公式】Vox Pupuli「OpenVox」<a href="https://voxpupuli.org/openvox/" target="_blank" rel="noopener">https://voxpupuli.org/openvox/</a></li>
+<li>【公式】Semgrep「Important updates to Semgrep OSS」<a href="https://semgrep.dev/blog/2024/important-updates-to-semgrep-oss/" target="_blank" rel="noopener">https://semgrep.dev/blog/2024/important-updates-to-semgrep-oss/</a></li>
+<li>【公式】Opengrep 公式サイト<a href="https://www.opengrep.dev/" target="_blank" rel="noopener">https://www.opengrep.dev/</a></li>
+<li>【公式】Sonatype Community「Sonatype Nexus Repository OSS is now Community Edition」<a href="https://community.sonatype.com/t/sonatype-nexus-repository-oss-is-now-community-edition/14324" target="_blank" rel="noopener">https://community.sonatype.com/t/sonatype-nexus-repository-oss-is-now-community-edition/14324</a></li>
+<li>【公式】Sonatype「Nexus Repository Community Edition ダウンロード」<a href="https://www.sonatype.com/products/nexus-community-edition-download" target="_blank" rel="noopener">https://www.sonatype.com/products/nexus-community-edition-download</a></li>
+<li>【公式】dbt Labs「dbt Licensing FAQ」<a href="https://www.getdbt.com/licenses-faq" target="_blank" rel="noopener">https://www.getdbt.com/licenses-faq</a></li>
+<li>【公式】dbt Developer Blog「dbt Core v2 is here」<a href="https://docs.getdbt.com/blog/dbt-core-v2-is-here" target="_blank" rel="noopener">https://docs.getdbt.com/blog/dbt-core-v2-is-here</a></li>
+<li>【公式】Grafana「Licensing」<a href="https://grafana.com/licensing/" target="_blank" rel="noopener">https://grafana.com/licensing/</a></li>
+<li>【公式】Grafana「Grafana, Loki, and Tempo will be relicensed to AGPLv3」<a href="https://grafana.com/blog/grafana-loki-tempo-relicensing-to-agplv3/" target="_blank" rel="noopener">https://grafana.com/blog/grafana-loki-tempo-relicensing-to-agplv3/</a></li>
+<li>【公式】Aqua Security「Trivy is now under the Apache 2.0 License」<a href="https://www.aquasec.com/blog/trivy-open-source-vulnerability-scanner-apache2-0-license/" target="_blank" rel="noopener">https://www.aquasec.com/blog/trivy-open-source-vulnerability-scanner-apache2-0-license/</a></li>
+<li>【公式】Jaspersoft Community「FAQs on community edition changes - effective January 25, 2024」<a href="https://community.jaspersoft.com/knowledgebase/faq/faqs-on-community-edition-changes-effective-january-25-2024-r4629/" target="_blank" rel="noopener">https://community.jaspersoft.com/knowledgebase/faq/faqs-on-community-edition-changes-effective-january-25-2024-r4629/</a></li>
+<li>【公式】Red Hat「Upcoming Changes to the AWX Project」<a href="https://www.redhat.com/en/ansible-collaborative/upcoming-changes-to-the-awx-project" target="_blank" rel="noopener">https://www.redhat.com/en/ansible-collaborative/upcoming-changes-to-the-awx-project</a></li>
+<li>【二次】devclass「Community plans to fork Puppet, unhappy with Perforce changes」<a href="https://devclass.com/2024/12/18/community-plans-to-fork-puppet-unhappy-with-perforce-changes-to-open-source-project/" target="_blank" rel="noopener">https://devclass.com/2024/12/18/community-plans-to-fork-puppet-unhappy-with-perforce-changes-to-open-source-project/</a></li>
+<li>【二次】The New Stack「OpenVox: The Community-Driven Fork of Puppet Has Arrived」<a href="https://thenewstack.io/openvox-the-community-driven-fork-of-puppet-has-arrived/" target="_blank" rel="noopener">https://thenewstack.io/openvox-the-community-driven-fork-of-puppet-has-arrived/</a></li>
+<li>【二次】The New Stack「Opengrep Launches as Free Fork After Semgrep License Shift」<a href="https://thenewstack.io/opengrep-launches-as-free-fork-after-semgrep-license-shift/" target="_blank" rel="noopener">https://thenewstack.io/opengrep-launches-as-free-fork-after-semgrep-license-shift/</a></li>
+<li>【二次】Blocks &amp; Files「MinIO users complain after admin UI removed from Community Edition」<a href="https://www.blocksandfiles.com/ai-ml/2025/06/19/minio-users-complain-after-admin-ui-removed-from-community-edition/1610856" target="_blank" rel="noopener">https://www.blocksandfiles.com/ai-ml/2025/06/19/minio-users-complain-after-admin-ui-removed-from-community-edition/</a></li>
+<li>【二次】Rivery「Talend Open Studio Was Discontinued」<a href="https://rivery.io/data-learning-center/talend-open-studio-was-discontinued-what-you-need-to-know/" target="_blank" rel="noopener">https://rivery.io/data-learning-center/talend-open-studio-was-discontinued-what-you-need-to-know/</a></li>
+<li>【二次】Publickey「Docker Desktop無料の猶予期間が終了。250人以上もしくは年間売り上げ1000万ドル以上の組織は有料に」<a href="https://www.publickey1.jp/blog/22/docker_desktop250100011_1.html" target="_blank" rel="noopener">https://www.publickey1.jp/blog/22/docker_desktop250100011_1.html</a></li>
+<li>【二次】hidekazu-konishi.com「Terraform and OpenTofu History and Timeline」<a href="https://hidekazu-konishi.com/entry/terraform_and_opentofu_history_and_timeline.html" target="_blank" rel="noopener">https://hidekazu-konishi.com/entry/terraform_and_opentofu_history_and_timeline.html</a></li>
+<li>【二次】alternativeto「Forgejo 9.0 launches with Copyleft license」<a href="https://alternativeto.net/news/2024/10/forgejo-9-0-launches-with-copyleft-license-go-git-removal-soft-quota-system-and-more" target="_blank" rel="noopener">https://alternativeto.net/news/2024/10/forgejo-9-0-launches-with-copyleft-license-go-git-removal-soft-quota-system-and-more</a></li>
+</ol>
+
+<h3>7-2 バージョン・サポート期間に関する出典</h3>
+<ol class="srclist" start="28">
+<li>【公式】PostgreSQL 19 Release Notes<a href="https://www.postgresql.org/docs/release/19.0/" target="_blank" rel="noopener">https://www.postgresql.org/docs/release/19.0/</a></li>
+<li>【公式】Oracle MySQL Blog「A More Predictable MySQL Release Model: Calendar Versions, LTS, and Innovation」<a href="https://blogs.oracle.com/mysql/a-more-predictable-mysql-release-model-calendar-versions-lts-and-innovation" target="_blank" rel="noopener">https://blogs.oracle.com/mysql/a-more-predictable-mysql-release-model-calendar-versions-lts-and-innovation</a></li>
+<li>【公式】Oracle MySQL Blog「MySQL July 2026 GA Releases Now Available」<a href="https://blogs.oracle.com/mysql/mysql-july-2026-ga-releases-now-available" target="_blank" rel="noopener">https://blogs.oracle.com/mysql/mysql-july-2026-ga-releases-now-available</a></li>
+<li>【公式】MySQL 26.7 Reference Manual「MySQL Releases: Innovation and LTS」<a href="https://dev.mysql.com/doc/refman/26.7/en/mysql-releases.html" target="_blank" rel="noopener">https://dev.mysql.com/doc/refman/26.7/en/mysql-releases.html</a></li>
+<li>【公式】Kubernetes「v1.35: Timbernetes」<a href="https://kubernetes.io/blog/2025/12/17/kubernetes-v1-35-release/" target="_blank" rel="noopener">https://kubernetes.io/blog/2025/12/17/kubernetes-v1-35-release/</a></li>
+<li>【公式】Kubernetes Releases 1.34（サポート期限）<a href="https://kubernetes.io/releases/1.34" target="_blank" rel="noopener">https://kubernetes.io/releases/1.34</a></li>
+<li>【公式】Proxmox「Proxmox Virtual Environment 9.0 with Debian 13 released」<a href="https://www.proxmox.com/en/about/company-details/press-releases/proxmox-virtual-environment-9-0" target="_blank" rel="noopener">https://www.proxmox.com/en/about/company-details/press-releases/proxmox-virtual-environment-9-0</a></li>
+<li>【公式】Proxmox「Proxmox Virtual Environment 9.1 available」<a href="https://www.proxmox.com/en/about/company-details/press-releases/proxmox-virtual-environment-9-1" target="_blank" rel="noopener">https://www.proxmox.com/en/about/company-details/press-releases/proxmox-virtual-environment-9-1</a></li>
+<li>【公式】Keycloak「Keycloak 26.7.4 released」<a href="https://www.keycloak.org/2026/09/keycloak-2674-released" target="_blank" rel="noopener">https://www.keycloak.org/2026/09/keycloak-2674-released</a></li>
+<li>【公式】Sonar Community「SonarQube Server 2026 Release 1 LTA」<a href="https://community.sonarsource.com/t/sonarqube-server-2026-release-1-lta/177042" target="_blank" rel="noopener">https://community.sonarsource.com/t/sonarqube-server-2026-release-1-lta/177042</a></li>
+<li>【公式】Microsoft Learn「What's Happening with Azure Data Studio」<a href="https://learn.microsoft.com/en-us/sql/tools/whats-happening-azure-data-studio?view=sql-server-ver17" target="_blank" rel="noopener">https://learn.microsoft.com/en-us/sql/tools/whats-happening-azure-data-studio</a></li>
+<li>【公式】Apache Airflow「Release Plan」<a href="https://cwiki.apache.org/confluence/spaces/AIRFLOW/pages/399278789/Release+Plan" target="_blank" rel="noopener">https://cwiki.apache.org/confluence/spaces/AIRFLOW/pages/399278789/Release+Plan</a></li>
+<li>【公式】Pgpool-II「4.7.2, 4.6.7, 4.5.12, 4.4.17 and 4.3.20 officially released」<a href="https://www.pgpool.net/news/2026-06-04/" target="_blank" rel="noopener">https://www.pgpool.net/news/2026-06-04/</a></li>
+<li>【公式】NTTデータ先端技術「統合運用管理ソフトウェアの最新版 Hinemos ver.7.2 を提供開始」<a href="https://www.intellilink.co.jp/topics/news_release/2026/040800.aspx" target="_blank" rel="noopener">https://www.intellilink.co.jp/topics/news_release/2026/040800.aspx</a></li>
+<li>【公式】Greenbone「Community Edition」<a href="https://www.greenbone.net/en/community-edition/" target="_blank" rel="noopener">https://www.greenbone.net/en/community-edition/</a></li>
+<li>【公式】Zabbix「Download」<a href="https://www.zabbix.com/download" target="_blank" rel="noopener">https://www.zabbix.com/download</a></li>
+<li>【二次】Hawatel「Zabbix 8.0 LTS – A new standard for monitoring and observability」<a href="https://hawatel.com/en/blog/zabbix-8-0-lts-a-new-standard-for-monitoring-and-observability/" target="_blank" rel="noopener">https://hawatel.com/en/blog/zabbix-8-0-lts-a-new-standard-for-monitoring-and-observability/</a></li>
+<li>【二次】everyWAN「Zabbix 8.0 release date, LTS and roadmap: what is real vs still a slide」<a href="https://everywan.com/en/blog/zabbix-8-0-what-actually-changes" target="_blank" rel="noopener">https://everywan.com/en/blog/zabbix-8-0-what-actually-changes</a></li>
+<li>【二次】Preset「Apache Superset 6.0 Release」<a href="https://preset.io/blog/apache-superset-6-0-release/" target="_blank" rel="noopener">https://preset.io/blog/apache-superset-6-0-release/</a></li>
+<li>【二次】endoflife.date「MariaDB」<a href="https://endoflife.date/mariadb" target="_blank" rel="noopener">https://endoflife.date/mariadb</a></li>
+<li>【二次】endoflife.date「SonarQube Server」<a href="https://endoflife.date/sonarqube-server" target="_blank" rel="noopener">https://endoflife.date/sonarqube-server</a></li>
+</ol>
+
+<h3>7-3 国内サポート事業者・その他</h3>
+<ol class="srclist" start="49">
+<li>【公式】SRA OSS「サポートサービス」<a href="https://www.sraoss.co.jp/prod_serv/support/" target="_blank" rel="noopener">https://www.sraoss.co.jp/prod_serv/support/</a></li>
+<li>【公式】SRA OSS「Zabbix サポートサービス」<a href="https://www.sraoss.co.jp/prod_serv/support/zabbix/" target="_blank" rel="noopener">https://www.sraoss.co.jp/prod_serv/support/zabbix/</a></li>
+<li>【公式】サイオステクノロジー「OSSよろず相談室」<a href="https://oss-yorozu.sios.jp/lp/yorozu/" target="_blank" rel="noopener">https://oss-yorozu.sios.jp/lp/yorozu/</a></li>
+<li>【公式】スマートスタイル「MySQL / MariaDB 有償サポート」<a href="https://www.s-style.co.jp/products/mysql/mysql_support_service" target="_blank" rel="noopener">https://www.s-style.co.jp/products/mysql/mysql_support_service</a></li>
+<li>【公式】NTTデータ先端技術「Hinemos関連サービス」<a href="https://www.intellilink.co.jp/services/hinemos_service.html" target="_blank" rel="noopener">https://www.intellilink.co.jp/services/hinemos_service.html</a></li>
+<li>【公式】Bareos「Open Source Backup: 各ツールの違い」<a href="https://www.bareos.com/open-source-backup-central-platforms-vs-simple-tools/" target="_blank" rel="noopener">https://www.bareos.com/open-source-backup-central-platforms-vs-simple-tools/</a></li>
+<li>【公式】Redmine「Overview」<a href="https://www.redmine.org/" target="_blank" rel="noopener">https://www.redmine.org/</a></li>
+<li>【公式】Metabase「Open Source Edition」<a href="https://www.metabase.com/start/oss/" target="_blank" rel="noopener">https://www.metabase.com/start/oss/</a></li>
+<li>【公式】Apache Superset「Quickstart」<a href="https://superset.apache.org/docs/quickstart/" target="_blank" rel="noopener">https://superset.apache.org/docs/quickstart/</a></li>
+<li>【公式】Apache Hop「Download」<a href="https://hop.apache.org/download/" target="_blank" rel="noopener">https://hop.apache.org/download/</a></li>
+<li>【公式】DuckDB「Installation」<a href="https://duckdb.org/docs/installation/" target="_blank" rel="noopener">https://duckdb.org/docs/installation/</a></li>
+<li>【公式】ClickHouse「Install」<a href="https://clickhouse.com/docs/install" target="_blank" rel="noopener">https://clickhouse.com/docs/install</a></li>
+<li>【二次】Elest.io「Apache Superset vs Metabase vs Redash: Which Open-Source BI Tool to Self-Host in 2026?」<a href="https://blog.elest.io/apache-superset-vs-metabase-vs-redash-which-open-source-bi-tool-to-self-host-in-2026/" target="_blank" rel="noopener">https://blog.elest.io/apache-superset-vs-metabase-vs-redash-which-open-source-bi-tool-to-self-host-in-2026/</a></li>
+<li>【二次】valebyte「Gitea vs Forgejo 2026: Picking a Self-Hosted Git Server」<a href="https://valebyte.com/en/blog/gitea-vs-forgejo-2026-picking-a-self-hosted-git-server/" target="_blank" rel="noopener">https://valebyte.com/en/blog/gitea-vs-forgejo-2026-picking-a-self-hosted-git-server/</a></li>
+</ol>
+</section>
+
+<section id="p8">
+<h2>第8部 未確認事項・本書の限界</h2>
+<p>調査時点（2026-09-19）で公式情報を確認できなかった事項、および本書の適用範囲の限界を明示します。<strong>意思決定に直結する項目は、必ず提供元の最新情報で再確認してください。</strong></p>
+
+<table>
+<thead><tr><th>#</th><th>事項</th><th>状態</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Zabbix 8.0 LTS の正式リリース日</td><td><strong>未確認</strong>。「2026年Q2予定」「2026-07時点でベータ2」はいずれも二次情報。Zabbix公式ロードマップの直接確認は未実施。新規構築の版数決定時は公式発表を確認すること。</td></tr>
+<tr><td>2</td><td>AWX の開発再開時期・再開の有無</td><td><strong>未確認</strong>。Red Hatの告知で「アーキテクチャ再設計のため一時停止」とされるが、再開時期の公式表明は確認できていない。</td></tr>
+<tr><td>3</td><td>MinIO コミュニティ版のリポジトリ archive 状況</td><td><strong>未確認（二次情報のみ）</strong>。「2025-12に保守モード、2026年初にread-only化」は解説記事に基づく記述。公式アナウンスの原典は未確認。</td></tr>
+<tr><td>4</td><td>Pentaho Community Edition の現行ライセンス条項</td><td><strong>未確認</strong>。Apache-2.0・LGPL・BSL 1.1 等が混在するという二次情報があり、無償利用可能な範囲が不明瞭。採用検討時は法務確認が必須。</td></tr>
+<tr><td>5</td><td>Veeam Backup &amp; Replication Community Edition の現行の無償枠条件</td><td><strong>未確認</strong>。「10ワークロードまで」は従来からの一般的な条件だが、2026年時点の条件は原典未確認。</td></tr>
+<tr><td>6</td><td>Redash の最新リリースバージョン</td><td><strong>未確認</strong>。複数の二次情報でバージョン・日付に食い違いがある。「開発が停滞している」という評価自体は複数の情報源で一致。</td></tr>
+<tr><td>7</td><td>Forgejo v9.0 でのライセンス変更（MIT→GPLv3+）</td><td><strong>二次情報のみ</strong>。複数の解説記事で一致しているが、Forgejo公式のリリースノート原典は未確認。</td></tr>
+<tr><td>8</td><td>「国内商用サポート」欄の網羅性</td><td><strong>限定的</strong>。代表的な事業者の存在有無を示したものであり、全事業者を調査したものではない。「なし」は「見つけられなかった」の意であり、提供事業者が存在しないことを保証しない。</td></tr>
+<tr><td>9</td><td>各製品の価格・有償版の費用</td><td><strong>本書の対象外</strong>。価格は改定頻度が高く、契約形態（ノード単位・ユーザー単位・容量単位）も製品ごとに異なるため、個別見積りが必要。</td></tr>
+<tr><td>10</td><td>各製品の最新パッチバージョン</td><td><strong>記載していない</strong>。本文の版数は調査時点の「系列」を示すもので、実際の導入時には最新の安定版を確認すること。</td></tr>
+<tr><td>11</td><td>各ライセンスの法的解釈</td><td><strong>本書は法的助言ではない</strong>。AGPL・BUSL・SSPL の自社ケースへの当てはめは、社内法務または専門家の判断を仰ぐこと。特に自社製品への組み込み・外部提供を伴う場合は必須。</td></tr>
+<tr><td>12</td><td>日本語対応（UI・ドキュメント）の網羅的確認</td><td><strong>一部のみ</strong>。本文で言及した製品以外については、日本語UIの有無を個別確認していない。</td></tr>
+</tbody>
+</table>
+
+<div class="callout c-info">
+<strong>本書の位置づけ：</strong>製品選定の一次スクリーニング（候補の絞り込みと、避けるべき地雷の把握）を目的としています。最終的な採用判断には、対象製品のPoC（実データ・実要件での検証）と、上記の未確認事項の再確認が必要です。
+</div>
+</section>
+
+</main>
+</div>
+
+<footer>
+  <p>インフラ管理／DB管理／ソースコード管理／BI のOSS・フリーソフトウェア 調査報告書　作成日 2026-09-19</p>
+  <p>掲載製品 約130種（一覧表127行）／出典 62件／ダウンロードURLは作成日に疎通確認済（詳細は第7部）。本書は特定製品の採用を推奨・保証するものではありません。</p>
+</footer>
+
+<script>
+(function(){
+  var q=document.getElementById('q'), sel=document.getElementById('catsel'),
+      hit=document.getElementById('hit'),
+      rows=Array.prototype.slice.call(document.querySelectorAll('#matrix tbody tr'));
+  function apply(){
+    var kw=(q.value||'').trim().toLowerCase(), cat=sel.value, n=0;
+    rows.forEach(function(tr){
+      var t=tr.textContent.toLowerCase();
+      var okKw = !kw || t.indexOf(kw)>=0;
+      var okCat = !cat || tr.cells[0].textContent.indexOf(cat)>=0;
+      var show = okKw && okCat;
+      tr.style.display = show ? '' : 'none';
+      if(show) n++;
+    });
+    hit.textContent = n + ' / ' + rows.length + ' 件を表示';
+  }
+  q.addEventListener('input', apply);
+  sel.addEventListener('change', apply);
+  apply();
+})();
+</script>
+</body>
+</html>
+
